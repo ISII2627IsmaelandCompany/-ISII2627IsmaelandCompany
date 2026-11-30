@@ -1,0 +1,203 @@
+
+@page "/inscripciones/competiciones/detalles"
+
+@using AppForSEII.Web.API
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Claims
+@*inyectamos el cliente de la api, logger y servicio para obtener los datos del usuario*@
+@inject AppForSEIIAPIClient API
+@inject ILogger<DetallesInscripcionCompeticion> logger
+@inject AuthenticationStateProvider Auth
+@*solo permitimos usuarios con el rol de cliente*@
+@attribute [Authorize(Roles = "Customer")]
+
+<PageTitle>Detalles de la inscripción</PageTitle>
+
+<div class="container mt-4">
+
+    <h3>Detalles de la inscripción</h3>
+    @*mensaje mientras se realiza la consulta*@
+    @if (cargando)
+    {
+        <p>Cargando los detalles de la inscripción...</p>
+    }
+    else if (inscripcion == null)
+    {   
+        @*en caso de no ser valido, error*@
+        <div class="alert alert-warning" id="mensajeError">
+            @mensajeError
+        </div>
+    }
+    else
+    {   
+        @*datos personales del cliente*@
+        <h5 class="mt-4">Datos del cliente</h5>
+
+        <table class="table table-borderless table-sm">
+            <tr>
+                <th>Nombre</th>
+                <td id="nombre">@inscripcion.Nombre</td>
+            </tr>
+            <tr>
+                <th>Apellidos</th>
+                <td id="apellidos">@inscripcion.Apellidos</td>
+            </tr>
+            <tr>
+                <th>DNI</th>
+                <td id="dni">@inscripcion.Dni</td>
+            </tr>
+            <tr>
+                <th>Email</th>
+                <td id="email">@inscripcion.Email</td>
+            </tr>
+            <tr>
+                <th>Teléfono</th>
+                <td id="telefono">@inscripcion.Telefono</td>
+            </tr>
+        </table>
+        @*informacion general de la inscripcion*@
+        <h5 class="mt-4">Datos de la inscripción</h5>
+
+        <table class="table table-borderless table-sm">
+            <tr>
+                <th>Número de inscripción</th>
+                <td id="idInscripcion">@inscripcion.Id</td>
+            </tr>
+            <tr>
+                <th>Fecha de inscripción</th>
+                <td id="fechaInscripcion">
+                    @inscripcion.FechaInscripcion.ToString("dd/MM/yyyy")
+                </td>
+            </tr>
+            <tr>
+                <th>Método de pago</th>
+                <td id="metodoPago">@inscripcion.MetodoPago</td>
+            </tr>
+        </table>
+        @*mostrar las competiciones asociadas a la inscripcion*@
+        <h5 class="mt-4">Competiciones inscritas</h5>
+
+        <div class="table-responsive">
+
+            <table class="table table-striped" id="tablaCompeticionesInscritas">
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Lugar</th>
+                        <th>Fecha</th>
+                        <th>Precio</th>
+                        <th>Problemas físicos</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @*recorrer las comticion inscrita mostrando los datos de cada una*@
+                    @foreach (var competicion in inscripcion.CompeticionesInscritas)
+                    {
+                        <tr>
+                            <td>@competicion.Nombre</td>
+                            <td>@competicion.Lugar</td>
+                            <td>@competicion.Fecha.ToString("dd/MM/yyyy")</td>
+                            <td>@competicion.Precio.ToString("F2") €</td>
+                            <td>
+                                @*texto alternativo*@
+                                @(competicion.ProblemasFisicos ?? "Sin observaciones")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+                @*resumen final de precio final*@
+                <tfoot>
+                    <tr>
+                        <th colspan="3" class="text-end">Total</th>
+                        <td id="precioTotal">
+                            <strong>@inscripcion.PrecioTotal.ToString("F2") €</strong>
+                        </td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+
+            </table>
+
+        </div>
+    }
+
+</div>
+
+@code {
+    // Recibimos el id de la inscripción desde la URL
+    [Parameter]
+    [SupplyParameterFromQuery(Name = "id")]
+    public int? Id { get; set; }
+
+    // DTO donde almacenamos los detalles obtenidos de la API
+    private InscripcionDetailDTO? inscripcion;
+
+    // Variables para controlar los errores y el estado de carga
+    private string? mensajeError;
+    private bool cargando = true;
+
+    // Se ejecuta cuando el componente recibe sus parámetros
+    protected override async Task OnParametersSetAsync()
+    {
+        cargando = true;
+        inscripcion = null;
+        mensajeError = null;
+
+        try
+        {
+            // Comprobamos que el identificador es válido
+            if (!Id.HasValue || Id.Value <= 0)
+            {
+                mensajeError = "El identificador de la inscripción no es válido.";
+                return;
+            }
+
+            // Obtenemos el usuario autenticado
+            var authState = await Auth.GetAuthenticationStateAsync();
+            var usuario = authState.User;
+
+            // Obtenemos su correo electrónico para identificar al propietario
+            var emailUsuario = usuario.FindFirst(ClaimTypes.Email)?.Value
+                ?? usuario.Identity?.Name;
+
+            // Comprobamos que el usuario está autenticado y podemos identificarlo
+            if (usuario.Identity?.IsAuthenticated != true ||
+                string.IsNullOrWhiteSpace(emailUsuario))
+            {
+                mensajeError = "No tienes autorización para consultar esta inscripción.";
+                return;
+            }
+
+            // Consultamos los detalles de la inscripción en la API
+            var resultado = await API.GetInscripcion2Async(Id.Value);
+
+            // Comprobamos que la inscripción pertenece al usuario autenticado
+            if (resultado == null ||
+                !string.Equals(resultado.Email, emailUsuario,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                mensajeError = "No existe la inscripción o no tienes autorización para consultarla.";
+                return;
+            }
+
+            // Mostramos los datos si se han superado las comprobaciones
+            inscripcion = resultado;
+        }
+        catch (ApiException ex) when (ex.StatusCode == 404)
+        {
+            mensajeError = "No existe la inscripción o no tienes autorización para consultarla.";
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Error al consultar la inscripción.");
+
+            mensajeError = "No se han podido cargar los detalles de la inscripción.";
+        }
+        finally
+        {
+            cargando = false;
+        }
+    }
+}

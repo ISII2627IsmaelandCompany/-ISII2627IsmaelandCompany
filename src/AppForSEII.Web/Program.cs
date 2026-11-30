@@ -21,6 +21,11 @@ builder.Services.AddScoped<InscripcionClaseDeportivaStateContainer>();
     // Registramos el contenedor de estado para las reservas de pistas
 builder.Services.AddScoped<PistaReservadaStateContainer>();//el addscoped sirve para registrar el contenedor para que Blazor pueda inyectarlo en los componentes. Cada sesión de usuario tendrá su propia instancia dentro de su ámbito.
 
+// Registramos el contenedor de estado para el alquiler de material
+builder.Services.AddScoped<MaterialAlquiladoStateContainer>();
+
+    // Registramos el contenedor de estado para las inscripciones a competiciones
+builder.Services.AddScoped<InscripcionCompeticionStateContainer>();
 
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<IdentityRedirectManager>();
@@ -78,6 +83,7 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
         options.SignIn.RequireConfirmedAccount = true;
         options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
     })
+    .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager()
     .AddDefaultTokenProviders();
@@ -104,6 +110,9 @@ else
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.UseAntiforgery();
 
