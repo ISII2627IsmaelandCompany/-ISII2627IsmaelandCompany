@@ -48,5 +48,24 @@ namespace AppForSEII.API.DTOs.PistaReservadaDTOs
                 return (decimal)PistasReservadas.Sum(pr => pr.Precio); //el Precio del item es double, asi que convierto a decimal para que coincida con el PrecioTotal del Details
             }
         }
+        
+        // Compara dos DTOs comprobando que todos sus datos sean iguales
+        public override bool Equals(object? obj)
+        {
+            return obj is PistaReservadaForCreateDTO dTO &&
+                ClienteUserName == dTO.ClienteUserName &&
+                MetodoPago == dTO.MetodoPago &&
+                PistasReservadas.SequenceEqual(dTO.PistasReservadas) &&
+                PrecioTotal == dTO.PrecioTotal;
+        }
+        // Genera el código hash utilizando los datos del DTO
+        public override int GetHashCode()
+        {
+            return HashCode.Combine(
+                ClienteUserName,
+                MetodoPago,
+                PistasReservadas,
+                PrecioTotal);
+        }
     }
 }
