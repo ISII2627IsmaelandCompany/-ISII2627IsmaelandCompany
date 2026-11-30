@@ -24,44 +24,54 @@ namespace AppForSEII.UT.Inscripciones_Test
             _context.SaveChanges();
         }
 
+
         [Fact]
         [Trait("LevelTesting", "Unit Testing")]
         [Trait("Database", "WithoutFixture")]
         public async Task GetCompeticionesForInscripcion_OK_test()
         {
             // Arrange
-            // Creamos un mock del logger para poder pasarlo al controlador
+            // Creamos un mock del logger.
             var mock = new Mock<ILogger<InscripcionesController>>();
-            // Creamos el controlador con el contexto y el logger
             ILogger<InscripcionesController> logger = mock.Object;
-            // Creamos el controlador con el contexto y el logger
+
+            // Creamos el controlador.
             var controller = new InscripcionesController(_context, logger);
-            // Creamos un objeto CompeticionForInscripcionDTO con los datos esperados de la competición
+
+            // Creamos la competición esperada.
+            // Como no hemos asignado un tipo de deporte, será una cadena vacía.
             var expectedCompeticion = new CompeticionForInscripcionDTO(
                 1,
                 "Carrera Popular",
                 "Albacete",
+                string.Empty,
                 new DateTime(2026, 11, 10),
                 100,
                 15m
             );
 
             // Act
-            // Llamamos al método GetCompeticionesForInscripcion con todos los parámetros nulos para obtener todas las competiciones
+            // Obtenemos las competiciones sin aplicar ningún filtro.
             var result = await controller.GetCompeticionesForInscripcion(
-                null, null, null, null);
+                null,
+                null
+            );
 
             // Assert
-            // Comprobamos que devuelva un resultado 200 OK
+            // Comprobamos que la respuesta sea 200 OK.
             var okResult = Assert.IsType<OkObjectResult>(result);
-            // Comprobamos que el valor devuelto sea una lista de CompeticionForInscripcionDTO
+
+            // Comprobamos que se devuelve una lista de DTOs.
             var competicionesActuales =
                 Assert.IsType<List<CompeticionForInscripcionDTO>>(okResult.Value);
-            // Comprobamos que la lista devuelta tenga un solo elemento
+
+            // Comprobamos que solo se devuelve una competición.
             Assert.Single(competicionesActuales);
-            // Comprobamos que los datos de la competición devuelta sean correctos  
+
+            // Comprobamos que sus datos coinciden con los esperados.
             Assert.Equal(expectedCompeticion, competicionesActuales[0]);
         }
+
 
         [Fact]
         [Trait("LevelTesting", "Unit Testing")]
@@ -71,26 +81,32 @@ namespace AppForSEII.UT.Inscripciones_Test
             // Arrange
             var mock = new Mock<ILogger<InscripcionesController>>();
             ILogger<InscripcionesController> logger = mock.Object;
-            // Creamos el controlador con el contexto y el logger
+
             var controller = new InscripcionesController(_context, logger);
 
-            // Act: fromDate es posterior a toDate
-            // Llamamos al método GetCompeticionesForInscripcion con fromDate posterior a toDate para provocar un error de validación
+            // Eliminamos la competición creada en el constructor.
+            _context.Competiciones.RemoveRange(_context.Competiciones);
+            _context.SaveChanges();
+
+            // Act
+            // Intentamos obtener competiciones cuando no existe ninguna.
             var result = await controller.GetCompeticionesForInscripcion(
                 null,
-                null,
-                new DateTime(2026, 11, 20),
-                new DateTime(2026, 11, 10));
+                null
+            );
 
             // Assert
-            // Comprobamos que devuelva error 400
+            // Comprobamos que devuelve un error 400.
             var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
-            // Comprobamos que el error devuelto sea de tipo ValidationProblemDetails
+
+            // Comprobamos que el error es de tipo ValidationProblemDetails.
             var validationProblem =
                 Assert.IsType<ValidationProblemDetails>(badRequestResult.Value);
-            // Comprobamos que el error corresponde al rango de fechas
-            Assert.Contains("fromDate&toDate", validationProblem.Errors.Keys);
+
+            // Comprobamos que el error indica que no hay plazas disponibles.
+            Assert.Contains("Plazas", validationProblem.Errors.Keys);
         }
+
         [Fact]
         [Trait("LevelTesting", "Unit Testing")]
         [Trait("Database", "WithoutFixture")]
@@ -99,24 +115,32 @@ namespace AppForSEII.UT.Inscripciones_Test
             // Arrange
             var mock = new Mock<ILogger<InscripcionesController>>();
             ILogger<InscripcionesController> logger = mock.Object;
-            // Creamos el controlador con el contexto y el logger
+
+            // Creamos el controlador.
             var controller = new InscripcionesController(_context, logger);
 
-            // Act: Llamamos al método GetCompeticionesForInscripcion con plazasDisponibles = true
+            // Modificamos la competición para que no tenga plazas disponibles.
+            var competicion = _context.Competiciones.First();
+            competicion.Plazas = 0;
+            _context.SaveChanges();
+
+            // Act
+            // Intentamos obtener competiciones sin plazas disponibles.
             var result = await controller.GetCompeticionesForInscripcion(
                 null,
-                null,
-                new DateTime(2026, 11, 11),
-                null);
+                null
+            );
 
             // Assert
-            // Comprobamos que devuelva un resultado 200 OK
+            // Comprobamos que devuelve un error 400.
             var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
-            // Comprobamos que el valor devuelto sea una lista de CompeticionForInscripcionDTO
-            var competicionesActuales =
-             Assert.IsType<ValidationProblemDetails>(badRequestResult.Value);
-            // Comprobamos que la lista devuelta esté vacía ya que no hay competiciones con plazas disponibles
-            Assert.Contains("Plazas", competicionesActuales.Errors.Keys);        }
-    }
 
+            // Comprobamos que el error es de tipo ValidationProblemDetails.
+            var validationProblem =
+                Assert.IsType<ValidationProblemDetails>(badRequestResult.Value);
+
+            // Comprobamos que el error indica que no hay plazas disponibles.
+            Assert.Contains("Plazas", validationProblem.Errors.Keys);
+        }
+    }
 }

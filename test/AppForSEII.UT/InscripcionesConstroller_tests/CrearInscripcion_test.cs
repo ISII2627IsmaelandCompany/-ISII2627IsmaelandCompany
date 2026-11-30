@@ -1,3 +1,4 @@
+
 using AppForSEII.API.Controllers;
 using AppForSEII.API.DTOs.InscripcionDTOs;
 using AppForSEII.UT;
@@ -6,126 +7,148 @@ public class CrearInscripcion_test : AppForSEII4SqliteUT
 {
     public CrearInscripcion_test()
     {
-        // Preparar usuario y competiciones
-        var usuario = new ApplicationUser(//usuario de prueba
+        // Preparamos el usuario y las competiciones de prueba.
+        var usuario = new ApplicationUser(
             "1",
             "Jose",
             "Garcia",
             "jose.garcia@uclm.es"
         )
-        {//propiedades del usuario
+        {
             DNI = "12345678A",
             Age = 25,
             PhoneNumber = "123456789",
             EmailConfirmed = true
         };
 
-        var competicion = new Competicion(//competicion de prueba
+        var competicion = new Competicion(
             DateTime.Now,
             "Albacete",
             "Torneo de Voley",
             100,
             15m
         );
-        var competicionSinPlazas = new Competicion(//competicion de prueba sin plazas
+
+        var competicionSinPlazas = new Competicion(
             DateTime.Now,
             "Albacete",
             "Torneo de Voley",
             0,
             20m
         );
-        //guardar usuario y competiciones en la base de datos
+
+        // Guardamos el usuario y las competiciones en la base de datos.
         _context.Users.Add(usuario);
         _context.Competiciones.Add(competicion);
         _context.Competiciones.Add(competicionSinPlazas);
         _context.SaveChanges();
     }
-    public static IEnumerable<object[]> CasosTestPara_CrearInscripcion()//esta función devuelve una lista de casos de prueba para el método CrearInscripcion del controlador InscripcionesController.
-    //cada caso de prueba consiste en un objeto CrearInscripcionDTO con datos inválidos y el mensaje de error esperado.
+
+    // Devuelve los casos de prueba para el método CrearInscripcion.
+    public static IEnumerable<object[]> CasosTestPara_CrearInscripcion()
     {
-        var SinCompeticiones = new CrearInscripcionDTO//caso de prueba para crear una inscripción sin competiciones seleccionadas
+        // Caso 1: no se seleccionan competiciones.
+        var SinCompeticiones = new CrearInscripcionDTO
         {
             NombreUsuarioCliente = "jose.garcia@uclm.es",
             MetodoPago = MetodoPago.Bizum,
-            CompeticionesSeleccionadas = new List<CompeticionSeleccionadaDTO>()
+            CompeticionesSeleccionadas = new List<InscripcionItemDTO>()
         };
-        var CompeticionDuplicada = new CrearInscripcionDTO//caso de prueba para crear una inscripción con competiciones duplicadas
+
+        // Caso 2: se selecciona dos veces la misma competición.
+        var CompeticionDuplicada = new CrearInscripcionDTO
         {
             NombreUsuarioCliente = "jose.garcia@uclm.es",
             MetodoPago = MetodoPago.Bizum,
-            CompeticionesSeleccionadas = new List<CompeticionSeleccionadaDTO>
+            CompeticionesSeleccionadas = new List<InscripcionItemDTO>
             {
-                new CompeticionSeleccionadaDTO { IdCompeticion = 1, ProblemasFisicos = "Ninguno" },
-                new CompeticionSeleccionadaDTO { IdCompeticion = 1, ProblemasFisicos = "Ninguno" }
+                new InscripcionItemDTO { IdCompeticion = 1, ProblemasFisicos = "Ninguno" },
+                new InscripcionItemDTO { IdCompeticion = 1, ProblemasFisicos = "Ninguno" }
             }
         };
-        var CompeticionInexistente = new CrearInscripcionDTO//caso de prueba para crear una inscripción con una competición que no existe en la base de datos
+
+        // Caso 3: se selecciona una competición inexistente.
+        var CompeticionInexistente = new CrearInscripcionDTO
         {
             NombreUsuarioCliente = "jose.garcia@uclm.es",
             MetodoPago = MetodoPago.Bizum,
-            CompeticionesSeleccionadas = new List<CompeticionSeleccionadaDTO>
+            CompeticionesSeleccionadas = new List<InscripcionItemDTO>
             {
-                new CompeticionSeleccionadaDTO { IdCompeticion = 999, ProblemasFisicos = "Ninguno" }
+                new InscripcionItemDTO { IdCompeticion = 999, ProblemasFisicos = "Ninguno" }
             }
         };
-        var CompeticionSinPlazas = new CrearInscripcionDTO//caso de prueba para crear una inscripción con una competición sin plazas disponibles
+
+        // Caso 4: se selecciona una competición sin plazas disponibles.
+        var CompeticionSinPlazas = new CrearInscripcionDTO
         {
             NombreUsuarioCliente = "jose.garcia@uclm.es",
             MetodoPago = MetodoPago.Bizum,
-            CompeticionesSeleccionadas = new List<CompeticionSeleccionadaDTO>
+            CompeticionesSeleccionadas = new List<InscripcionItemDTO>
             {
-                new CompeticionSeleccionadaDTO { IdCompeticion = 2, ProblemasFisicos = "Ninguno" }
+                new InscripcionItemDTO { IdCompeticion = 2, ProblemasFisicos = "Ninguno" }
             }
         };
-        var TodasLasInscripciones = new List<Object[]>//lista de casos de prueba para el método CrearInscripcion del controlador InscripcionesController
+        // Caso 5: no se envía la lista de competiciones.
+        var CompeticionesNull = new CrearInscripcionDTO
+        {
+            NombreUsuarioCliente = "jose.garcia@uclm.es",
+            MetodoPago = MetodoPago.Bizum,
+            CompeticionesSeleccionadas = null
+        };
+        var TodasLasInscripciones = new List<object[]>
         {
             new object[] { SinCompeticiones, "Debe seleccionar al menos una competición." },
             new object[] { CompeticionDuplicada, "No se puede seleccionar una misma competición varias veces." },
             new object[] { CompeticionInexistente, "Una o varias competiciones no existen." },
-            new object[] { CompeticionSinPlazas, "No quedan plazas disponibles para la competición Torneo de Voley." }
+            new object[] { CompeticionSinPlazas, "No quedan plazas disponibles para la competición Torneo de Voley." },
+            new object[] { CompeticionesNull, "Debe seleccionar al menos una competición." }
         };
+
         return TodasLasInscripciones;
     }
 
-    [Theory]//esta prueba unitaria verifica que el método CrearInscripcion del controlador InscripcionesController devuelve un BadRequestObjectResult con el mensaje de error esperado cuando se intenta crear una inscripción con datos inválidos.
+    [Theory]
     [Trait("LevelTesting", "Unit Testing")]
     [Trait("Database", "WithoutFixture")]
     [MemberData(nameof(CasosTestPara_CrearInscripcion))]
-    public async Task CrearInscripcion_CasosDeError(CrearInscripcionDTO crearInscripcionDTO, string errorEsperado)
-    {// pasamos parametros de prueba a la función CrearInscripcion_CasosDeError, que son un objeto CrearInscripcionDTO con datos inválidos y el mensaje de error esperado.
+    public async Task CrearInscripcion_CasosDeError(
+        CrearInscripcionDTO crearInscripcionDTO,
+        string errorEsperado)
+    {
         // Arrange
         var mock = new Mock<ILogger<InscripcionesController>>();
         ILogger<InscripcionesController> logger = mock.Object;
         var controller = new InscripcionesController(_context, logger);
 
         // Act
-        var result = await controller.CrearInscripcion(crearInscripcionDTO);// llamamos al método CrearInscripcion del controlador InscripcionesController con el objeto CrearInscripcionDTO con datos inválidos.
+        var result = await controller.CrearInscripcion(crearInscripcionDTO);
 
         // Assert
-        var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);// verificamos que el resultado devuelto sea un BadRequestObjectResult.
-        var detallesError = Assert.IsType<ValidationProblemDetails>(badRequestResult.Value);// verificamos que el valor del BadRequestObjectResult sea un ValidationProblemDetails.
-        var errorActual = detallesError.Errors.FirstOrDefault().Value.FirstOrDefault();// obtenemos el primer mensaje de error del ValidationProblemDetails.
+        var badRequestResult = Assert.IsType<BadRequestObjectResult>(result);
+        var detallesError = Assert.IsType<ValidationProblemDetails>(badRequestResult.Value);
+        var errorActual = detallesError.Errors.FirstOrDefault().Value.FirstOrDefault();
 
-        Assert.StartsWith(errorEsperado, errorActual);// verificamos que el mensaje de error actual comience con el mensaje de error esperado.
+        Assert.StartsWith(errorEsperado, errorActual);
     }
-    [Fact]//esta prueba unitaria verifica que el método CrearInscripcion del controlador InscripcionesController devuelve un BadRequestResult cuando se intenta crear una inscripción para un cliente que no existe en la base de datos.
+
+    [Fact]
     [Trait("LevelTesting", "Unit Testing")]
     [Trait("Database", "WithoutFixture")]
-    public async Task CrearInscripcion_ClienteNoExiste_test()// pasamos parametros de prueba a la función CrearInscripcion_ClienteNoExiste_test, que son un objeto CrearInscripcionDTO con datos válidos pero con un cliente que no existe en la base de datos.
-    {// pasamos parametros de prueba a la función CrearInscripcion_ClienteNoExiste_test, que son un objeto CrearInscripcionDTO con datos válidos pero con un cliente que no existe en la base de datos.
+    public async Task CrearInscripcion_ClienteNoExiste_test()
+    {
         // Arrange
         var crearInscripcionDTO = new CrearInscripcionDTO
         {
             NombreUsuarioCliente = "usuario.inexistente@uclm.es",
             MetodoPago = MetodoPago.Bizum,
-            CompeticionesSeleccionadas = new List<CompeticionSeleccionadaDTO>
-        {
-            new CompeticionSeleccionadaDTO
+            CompeticionesSeleccionadas = new List<InscripcionItemDTO>
             {
-                IdCompeticion = 1,
-                ProblemasFisicos = "Ninguno"
+                new InscripcionItemDTO
+                {
+                    IdCompeticion = 1,
+                    ProblemasFisicos = "Ninguno"
+                }
             }
-        }
         };
 
         var mock = new Mock<ILogger<InscripcionesController>>();
@@ -142,16 +165,16 @@ public class CrearInscripcion_test : AppForSEII4SqliteUT
     [Fact]
     [Trait("LevelTesting", "Unit Testing")]
     [Trait("Database", "WithoutFixture")]
-    public async Task CrearInscripcion_InscripcionCorrecta_test()// pasamos parametros de prueba a la función CrearInscripcion_InscripcionCorrecta_test, que son un objeto CrearInscripcionDTO con datos válidos y un cliente que existe en la base de datos.
+    public async Task CrearInscripcion_InscripcionCorrecta_test()
     {
         // Arrange
-        var crearInscripcionDTO = new CrearInscripcionDTO// creamos un objeto CrearInscripcionDTO con datos válidos y un cliente que existe en la base de datos.
+        var crearInscripcionDTO = new CrearInscripcionDTO
         {
             NombreUsuarioCliente = "jose.garcia@uclm.es",
             MetodoPago = MetodoPago.Bizum,
-            CompeticionesSeleccionadas = new List<CompeticionSeleccionadaDTO>
+            CompeticionesSeleccionadas = new List<InscripcionItemDTO>
             {
-                new CompeticionSeleccionadaDTO
+                new InscripcionItemDTO
                 {
                     IdCompeticion = 1,
                     ProblemasFisicos = "Ninguno"
@@ -163,28 +186,30 @@ public class CrearInscripcion_test : AppForSEII4SqliteUT
         ILogger<InscripcionesController> logger = mock.Object;
         var controller = new InscripcionesController(_context, logger);
 
-        //act
+        // Act
         var result = await controller.CrearInscripcion(crearInscripcionDTO);
 
-        //assert
+        // Assert
         var createdResult = Assert.IsType<CreatedAtActionResult>(result);
 
         Assert.Equal(nameof(InscripcionesController.GetInscripcion), createdResult.ActionName);
+
         var inscripcionDetail = Assert.IsType<InscripcionDetailDTO>(createdResult.Value);
 
-
+        // Creamos la competición esperada con sus seis propiedades.
         var competicionesEsperadas = new List<InscripcionItemDTO>
-{
-    new InscripcionItemDTO(//creamos un objeto InscripcionItemDTO con los datos esperados de la inscripción creada.
-        "Torneo de Voley",
-        "Albacete",
-        _context.Competiciones.First().Fecha,
-        15m,
-        "Ninguno"
-    )
-};
+        {
+            new InscripcionItemDTO(
+                1,
+                "Torneo de Voley",
+                "Albacete",
+                _context.Competiciones.First().Fecha,
+                15m,
+                "Ninguno"
+            )
+        };
 
-        var inscripcionEsperada = new InscripcionDetailDTO(//creamos un objeto InscripcionDetailDTO con los datos esperados de la inscripción creada.
+        var inscripcionEsperada = new InscripcionDetailDTO(
             inscripcionDetail.Id,
             "Jose",
             "Garcia",
@@ -197,10 +222,6 @@ public class CrearInscripcion_test : AppForSEII4SqliteUT
             competicionesEsperadas
         );
 
-        Assert.Equal(inscripcionEsperada, inscripcionDetail);// verificamos que el objeto InscripcionDetailDTO devuelto por el método CrearInscripcion sea igual al objeto InscripcionDetailDTO esperado.
-
+        Assert.Equal(inscripcionEsperada, inscripcionDetail);
     }
 }
-
-
-

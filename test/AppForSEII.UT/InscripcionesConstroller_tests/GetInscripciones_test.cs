@@ -80,11 +80,12 @@ namespace AppForSEII.UT.Inscripciones_Test
             var controller = new InscripcionesController(_context, logger);//creamos el controlador
 
             var competicionEsperada = new InscripcionItemDTO(//creamos la competicion esperada
-                "Carrera Popular",
-                "Albacete",
-                new DateTime(2026, 11, 10),
-                15m,
-                "Ninguno"
+                 1,                          // Id de la competición
+                "Carrera Popular",          // Nombre
+                "Albacete",                 // Lugar
+                new DateTime(2026, 11, 10), // Fecha
+                15m,                        // Precio
+                "Ninguno"                   // Problemas físicos
             );
 
             var inscripcionDTOEsperada = new InscripcionDetailDTO(//creamos la inscripcion esperada
