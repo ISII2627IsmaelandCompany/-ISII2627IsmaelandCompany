@@ -1,0 +1,202 @@
+@*ruta para acceder a los details*@
+@page "/reservas/pistas/detalles"
+
+@using AppForSEII.Web.API @*importar Dtos, cliente api y herramientas de autorizacion*@
+@using Microsoft.AspNetCore.Authorization @*Importamos Authorize para restringir el acceso a determinados roles*@
+@using Microsoft.AspNetCore.Components.Authorization @*/para conocer el usuario que ha iniciado sesión*@
+@using System.Security.Claims @*Claims para obtener el correo electrónico del usuario autenticado*@
+
+@*Inyectamos el cliente que permite realizar peticiones a la api*@
+@inject AppForSEIIAPIClient API 
+
+@*logger para registrar errores y avisos.*@
+@inject ILogger<DetallesPistaReservada> logger
+@*consultar el estado de autenticación*@
+@inject AuthenticationStateProvider Auth
+
+@*Esta pagina solo la puede ver un usuario q tiene el rol de Customer*@
+@attribute [Authorize(Roles = "Customer")] 
+
+<PageTitle>Detalles de la reserva</PageTitle>@*Titulo de la pestaña del navegador*@
+
+<div class="container mt-4">@*Contenedor que centra el contenido y añade un margen superior*@
+
+<h3>Detalles de la reserva</h3>@* Título de la pantalla*@
+
+@if (cargando)@*para mostrar un mensaje mientras se realiza la consulta a la api*@
+{
+    <p><em>Cargando los detalles de la reserva...</em></p>
+}
+else if (reserva == null)
+{@*si no hay reserva, salta error*@
+    <div class="alert alert-warning" id="mensajeError">
+        @mensajeError
+    </div>
+}
+else @* Si la reserva si existe y el usuario tiene permisos -> mostramos todos los datos *@
+{ @* datos personales del cliente *@
+<h5 class="mt-4">Datos del cliente</h5>
+    <table class="table table-borderless table-sm">
+            <tr>
+                <th>Nombre</th>@*Nombre del cliente*@
+                <td id="nombre">@reserva.NombreCliente</td>
+            </tr>
+            <tr>
+                <th>Apellidos</th>
+                <td id="apellidos">@reserva.Apellidos</td>
+            </tr>
+            <tr>
+                <th>DNI</th>
+                <td id="dni">@reserva.Dni</td>
+            </tr>
+            <tr>
+                <th>Email</th>
+                <td id="email">@reserva.Email</td>
+            </tr>
+            <tr>
+                <th>Teléfono</th>
+                <td id="telefono">@reserva.Telefono</td>
+            </tr>
+    </table>
+
+        @*información general de la reserva*@
+    <h5 class="mt-4">Datos de la reserva</h5>
+
+    <table class="table table-borderless table-sm">
+            <tr>
+                <th>Identificador</th>
+                <td id="idReserva">@reserva.Id</td>
+            </tr>
+            <tr>
+                <th>Fecha de reserva</th>
+                <td id="fechaReserva">@reserva.FechaReserva.ToString("dd/MM/yyyy")</td>
+            </tr>
+            <tr>
+                <th>Método de pago</th>
+                <td id="metodoPago">@reserva.MetodoPago</td>
+            </tr>
+            @*añado el precio total en los datos de la reserva *@
+            <tr>
+                <th>Precio total</th>
+                <td id="precioTotal"><strong>@reserva.PrecioTotal.ToString("F2") €</strong>
+                </td>
+            </tr>
+    </table>
+
+    @*Mostar las pistas asociadas a la reserva*@
+    <h5 class="mt-4">Pistas reservadas</h5>
+
+    <div class="table-responsive">
+        <table class="table table-striped" id= "tablaPistasReservadas">
+            <thead>
+                <tr>
+                    <th>Pista</th>
+                    <th>Deporte</th>
+                    <th>Personas</th>
+                    <th>Observaciones</th>
+                </tr>
+            </thead>
+            <tbody>
+             @*recorrernos las pistas reservadas que contiene el dto y mostramos datos de cada una*@    
+                @foreach (var pista in reserva.PistasReservadas)
+                {
+                    <tr id="pistaReservada_@pista.IdPista">
+                        <td>@pista.NombrePista</td>
+                        <td>@pista.TipoDeporte</td>
+                        <td>@pista.Cantidad</td>
+                        @*si observaciones == null , mostramos texto alternativo*@
+                        <td>@(pista.Observaciones ?? "Sin observaciones")</td>
+                    </tr>
+                }
+            </tbody>
+            @*mostramos un resumen final*@
+            <tfoot>
+                <tr>
+                    <th colspan="2" class="text-end">Total</th>
+                    <td id="totalReservas">@reserva.PistasReservadas.Sum(p => p.Cantidad)</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+}
+</div>
+
+@code {
+    //recibimos el id de la reserva desde la URL
+    [Parameter]
+    [SupplyParameterFromQuery(Name = "id")]
+    public int? Id { get; set; }
+    private PistaReservadaDetailDTO? reserva;//dto donde almacenamos los detalles obtenidos de la api
+
+    //variables para controlar los errores y estado de carga
+    private string? mensajeError;//variables para controlar los errores y estado de carga
+    private bool cargando = true;
+
+    //se ejecuta cuando el componente recibe sus parámetros
+    //permite volver a consultar la api si cambia el id de la URL
+    protected override async Task OnParametersSetAsync()
+    {
+        cargando = true;
+        reserva = null;
+        mensajeError = null;
+
+        try
+        {
+            //comprobamos que el identificador es válido
+            if (!Id.HasValue || Id.Value <= 0)
+            {
+                mensajeError = "El identificador de la reserva no es válido";
+                return;
+            }
+
+            //obtenemos el usuario autenticado
+            var authState = await Auth.GetAuthenticationStateAsync();
+            var usuario = authState.User;
+
+            //obtenemos sus correo electrónico para identificar al propietario
+            //si no existe el email, utilizamos el nombre del usuario
+            var emailUsuario = usuario.FindFirst(ClaimTypes.Email)?.Value
+                ?? usuario.Identity?.Name;
+
+            //pra comprobar si el usuario está autenticado y se puede identificar o no
+            if (usuario.Identity?.IsAuthenticated != true ||
+                string.IsNullOrWhiteSpace(emailUsuario))
+            {
+                mensajeError = "No tienes autorización para consultar esta reserva.";
+                return;
+            }
+
+            //consultamos el GET Details de la api pasando el id de la reserva
+            var resultado = await API.GetPistaReservadaAsync(Id.Value);
+
+            //comprobamos si la reserva existe y pertenece al usser autenticado
+            //comparamos los correos sin distinguir mayúsculas y minúsculas
+            if (resultado == null ||
+                !string.Equals(resultado.Email, emailUsuario,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                mensajeError = "No existe la reserva o no tienes autorización para consultarla.";
+                return;
+            }
+
+            //solo se muestran los datos si sesuperan las comprobaciones
+            reserva = resultado;
+        }
+        catch (ApiException ex) when (ex.StatusCode == 404)
+        {//controlamos el caso en que la reserva no existe o no shay autorizacion para verla
+            mensajeError = "No existe la reserva o no tienes autorización para consultarla.";
+        }
+        catch (Exception ex)
+        {//registramos otros errores, como un fallo de conexión con la API
+            logger.LogError(ex, "Error al consultar la reserva.");
+
+            mensajeError = "No se han podido cargar los detalles de la reserva.";
+        }
+        finally
+        {//finalizamos el estado de carga tanto si la consulta es exitosa como si hay algún error
+            cargando = false;
+        }
+    }
+}
