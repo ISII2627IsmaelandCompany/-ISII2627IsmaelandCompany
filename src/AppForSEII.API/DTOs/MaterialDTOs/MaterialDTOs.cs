@@ -4,6 +4,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+
 namespace AppForSEII.API.DTOs.MaterialDTOs
 {
     public class MaterialDTO
@@ -12,10 +13,12 @@ namespace AppForSEII.API.DTOs.MaterialDTOs
         {
         }
 
-        public MaterialDTO(int idMaterial, string nombre, decimal precio, int cantidad)
+        public MaterialDTO(int idMaterial, string nombre, string tipoMaterial, string tipoDeporte, decimal precio, int cantidad)
         {
             IdMaterial = idMaterial;
             Nombre = nombre;
+            TipoMaterial = tipoMaterial;
+            TipoDeporte = tipoDeporte;
             Precio = precio;
             Cantidad = cantidad;
         }
@@ -25,6 +28,12 @@ namespace AppForSEII.API.DTOs.MaterialDTOs
 
         [Required]
         public string Nombre { get; set; } = string.Empty;
+
+        [Required]
+        public string TipoMaterial { get; set; } = string.Empty;
+
+        [Required]
+        public string TipoDeporte { get; set; } = string.Empty;
 
         [Required]
         public decimal Precio { get; set; }
@@ -37,13 +46,15 @@ namespace AppForSEII.API.DTOs.MaterialDTOs
             return obj is MaterialDTO dTO &&
                    IdMaterial == dTO.IdMaterial &&
                    Nombre == dTO.Nombre &&
+                   TipoMaterial == dTO.TipoMaterial &&
+                   TipoDeporte == dTO.TipoDeporte &&
                    Precio == dTO.Precio &&
                    Cantidad == dTO.Cantidad;
         }
 
         public override int GetHashCode()
         {
-            return HashCode.Combine(IdMaterial, Nombre, Precio, Cantidad);
+            return HashCode.Combine(IdMaterial, Nombre, TipoMaterial, TipoDeporte, Precio, Cantidad);
         }
     }
 }
