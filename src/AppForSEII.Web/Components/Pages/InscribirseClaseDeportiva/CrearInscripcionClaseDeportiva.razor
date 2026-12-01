@@ -1,0 +1,321 @@
+
+@*Ruta para acceder a  la pantalla del create*@
+@page "/inscripciones/clases/crear"
+
+@*importamos los DTOs y herramientas para el formulario  y autenticacion*@
+@using AppForSEII.Web.API
+@using AppForSEII.Web.Data
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.Extensions.DependencyInjection
+
+@*servicios necesarios para consultar API*@
+@inject AppForSEIIAPIClient API
+@inject InscripcionClaseDeportivaStateContainer Estado
+@inject NavigationManager Navegacion
+@inject AuthenticationStateProvider Auth
+@inject IServiceScopeFactory ScopeFactory
+@inject ILogger<CrearInscripcionClaseDeportiva> logger
+@*solo entran los que tengan rol de cliente*@
+@attribute [Authorize(Roles = "Customer")]
+
+<PageTitle>Crear inscripción</PageTitle>
+
+<div class="container mt-4">
+
+    <h3>Crear inscripción a clases deportivas</h3>
+    @*mostramos los errores producidos durante la inscripcion*@
+    @if (!string.IsNullOrEmpty(mensajeError))
+    {
+        <div class="alert alert-danger" id="mensajeError">
+            @mensajeError
+        </div>
+    }
+
+    @if (cargando)
+    {
+        <p>Cargando datos del cliente...</p>
+    }
+    else if (inscripcion.ClasesInscritas.Count == 0)
+    {   @*impedimos crear una inscripcion sin clases*@
+        <div class="alert alert-warning">
+            No has seleccionado ninguna clase deportiva.
+        </div>
+
+        <button class="btn btn-primary"
+                @onclick="ModificarClases">
+            Volver a seleccionar clases
+        </button>
+    }
+    else if (perfil != null)
+    {@*vinculamos el formulario al dto del container y guardarinscripcion  solo se ejecuta si formulario es valido*@
+        <EditForm Model="inscripcion"
+                  OnValidSubmit="GuardarInscripcion">
+            @*validamos los campos mediante anotaciones del dto*@
+            <DataAnnotationsValidator />
+
+            <ValidationSummary class="text-danger"
+                               id="erroresValidacion" />
+            @*mostramos los datos personales recuperados del perfil del cliente*@
+            <h5 class="mt-4">Datos del cliente</h5>
+
+            <table class="table table-borderless table-sm">
+                <tr>
+                    <th>Nombre</th>
+                    <td id="nombre">@perfil.Name</td>
+                </tr>
+                <tr>
+                    <th>Apellidos</th>
+                    <td id="apellidos">@perfil.Surname</td>
+                </tr>
+                <tr>
+                    <th>DNI</th>
+                    <td id="dni">@perfil.DNI</td>
+                </tr>
+                <tr>
+                    <th>Email</th>
+                    <td id="email">@perfil.Email</td>
+                </tr>
+                <tr>
+                    <th>Teléfono</th>
+                    <td id="telefono">@perfil.PhoneNumber</td>
+                </tr>
+            </table>
+            @*mostramos las clases que el cliente ha seleccionado en  select*@
+            <h5 class="mt-4">Clases deportivas seleccionadas</h5>
+
+            <div class="table-responsive">
+
+                <table class="table table-striped"
+                       id="tablaClasesSeleccionadas">
+
+                    <thead>
+                        <tr>
+                            <th>Descripción</th>
+                            <th>Deporte</th>
+                            <th>Nivel</th>
+                            <th>Fecha y hora</th>
+                            <th>Monitor</th>
+                            <th>Lugar</th>
+                            <th>Plazas</th>
+                            <th>Precio</th>
+                            <th>Observaciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var clase in inscripcion.ClasesInscritas)
+                        {@*recuperamos  datos originales de la clase mediante su id para mostrar su info*@
+                            Estado.ClasesSeleccionadas.TryGetValue(
+                                clase.ClaseDeportivaId, out var original);
+
+                            <tr id="claseSeleccionada_@clase.ClaseDeportivaId">
+                                <td>@clase.Descripcion</td>
+                                <td>@clase.TipoDeporte</td>
+                                <td>@original?.Nivel</td>
+                                <td>
+                                    @clase.FechaHora.ToString("dd/MM/yyyy HH:mm")
+                                </td>
+                                <td>@original?.Monitor</td>
+                                <td>@(original?.Lugar ?? "No especificado")</td>
+                                <td>@clase.PlazasReservadas</td>
+                                <td>@clase.Precio.ToString("F2") €</td>
+                                <td>@*vinculamos observaciones al objeto de la clase guardado en el container*@
+                                    <InputText
+                                        @bind-Value="clase.Observaciones"
+                                        class="form-control"
+                                        id="@($"observaciones_{clase.ClaseDeportivaId}")" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+
+            </div>
+            @*obtenemos precio total calculado por el container*@
+            <p>
+                <strong>
+                    Precio total:
+                    <span id="precioTotal">
+                        @Estado.PrecioTotal.ToString("F2") €
+                    </span>
+                </strong>
+            </p>
+    @*permitimos volver al select sin enviar el formulario ni perder datos introducidos*@
+            <button type="button"
+                    class="btn btn-outline-primary"
+                    id="modificarClases"
+                    disabled="@guardando"
+                    @onclick="ModificarClases">
+                Modificar clases
+            </button>
+
+            <h5 class="mt-4">Datos del pago</h5>
+
+            <div class="mb-3">
+                <label for="metodoPago" class="form-label">
+                    Método de pago
+                </label>
+            @*generamos las opciones del desplegable a partir del  enum y guardamos la opcion seleccionada en el dto*@
+                <InputSelect class="form-select"
+                             id="metodoPago"
+                             @bind-Value="inscripcion.MetodoPago">
+
+                    @foreach (var metodo in Enum.GetValues<MetodoPago>())
+                    {
+                        <option value="@metodo">@metodo</option>
+                    }
+
+                </InputSelect>
+            </div>
+
+            <div class="mb-3">
+                <label for="datosPago" class="form-label">
+                    Datos del pago
+                </label>
+                @*guardamos los datos del pago en  el container*@
+                <InputText class="form-control"
+                           id="datosPago"
+                           @bind-Value="inscripcion.DatosPago"
+                           placeholder="Ej. Tarjeta terminada en 1234" />
+                @*errores de validacion del campo*@
+                <ValidationMessage
+                    For="@(() => inscripcion.DatosPago)" />
+            </div>
+            @*deshabilitamos el boton mientras se guarda  la inscripcion para enviar  envios repetidos o si el carrito esta vacio*@
+            <button type="submit"
+                    class="btn btn-primary"
+                    id="guardarInscripcion"
+                    disabled="@(guardando || inscripcion.ClasesInscritas.Count == 0)">
+                @(guardando ? "Guardando..." : "Guardar")
+            </button>
+
+        </EditForm>
+    }
+
+</div>
+
+@code {
+    //utilizamos la misma inscripcion del container para conservar los datos entre selecty create
+    private InscripcionClaseDeportivaForCreateDTO inscripcion
+        => Estado.Inscripcion;
+
+    private ApplicationUser? perfil;//almacenamos datos personales del cliente 
+//variables control de errores y estados
+    private string? mensajeError;
+    private bool cargando = true;
+    private bool guardando = false;
+//se ejecuta al incializar componente
+//recuperamos los datos personales de usuario
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {   //obtenemos la identidad del usuario  
+            var authState = await Auth.GetAuthenticationStateAsync();
+            var usuario = authState.User;
+            //creamos un ambito de servicios para consultar los datos del usuario 
+            using var scope = ScopeFactory.CreateScope();
+
+            var userManager = scope.ServiceProvider
+                .GetRequiredService<UserManager<ApplicationUser>>();
+            //recuperamos el perfil del usuario desde la basede datos
+            perfil = await userManager.GetUserAsync(usuario);
+            //comprobamos que hemos podido identificar al cliente
+            if (perfil == null ||
+                string.IsNullOrWhiteSpace(perfil.UserName))
+            {
+                perfil = null;
+                mensajeError = "No se han podido obtener los datos del cliente.";
+                return;
+            }
+            //asociamos inscripcion al usuario autenticado
+            inscripcion.ClienteUserName = perfil.UserName;
+        }
+        catch (Exception ex)
+        {   //registramos errores al recuperar el perfil
+            logger.LogError(ex, "Error al cargar los datos del cliente.");
+            mensajeError = "No se han podido cargar los datos del cliente.";
+        }
+        finally
+        {   //finalizamos el estado de carga
+            cargando = false;
+        }
+    }
+    //volvemos al select conservando los datos del container
+    private void ModificarClases()
+    {
+        Navegacion.NavigateTo("/inscripciones/clases");
+    }
+    //metodo asincrono que guarda la inscripcion mediante el post
+    private async Task GuardarInscripcion()
+    {   //evitamos realizar otra peticion mientras se esta guardando
+        if (guardando)
+            return;
+
+        mensajeError = null;
+        //comprobamos que el cliente ha seleccionado al menos una clase
+        if (inscripcion.ClasesInscritas.Count == 0)
+        {
+            mensajeError = "Debes seleccionar al menos una clase deportiva.";
+            return;
+        }
+        //comprobamos que se han introducido los datos obligatorios del pago
+        if (string.IsNullOrWhiteSpace(inscripcion.DatosPago))
+        {
+            mensajeError = "Debes introducir los datos del pago.";
+            return;
+        }
+        //comprobamos que existe el metodo de pago
+        if (!Enum.IsDefined(inscripcion.MetodoPago))
+        {
+            mensajeError = "El método de pago no es válido.";
+            return;
+        }
+        //comprobamos que podemos identificar al cliente
+        if (perfil == null ||
+            string.IsNullOrWhiteSpace(perfil.UserName))
+        {
+            mensajeError = "No se ha podido identificar al cliente.";
+            return;
+        }
+
+        inscripcion.ClienteUserName = perfil.UserName;
+
+        guardando = true;
+
+        try
+        {   //enviamos el dto con todos los dato al post de la api
+            var resultado = await API.CreateInscripcionAsync(inscripcion);
+
+            //si la inscipcion se ha creado correctamente 
+            //carito limpio y datos del containter limpio
+            Estado.InscripcionProcesada();
+            //vamos al details pasando el  id de la inscripcion creada
+            Navegacion.NavigateTo(
+                $"/inscripciones/clases/detalles?id={resultado.Id}");
+        }
+        catch (ApiException<ValidationProblemDetails> ex)
+        {   //recuperamos los mensajes de validacion devueltos po la api
+            //y los mostramos al usuario
+            mensajeError = ex.Result?.Errors != null
+                ? string.Join(" ", ex.Result.Errors.Values.SelectMany(e => e))
+                : "Los datos de la inscripción no son válidos.";
+        }
+        catch (ApiException ex) when (ex.StatusCode == 409)
+        {   //posibles conflictos al guardar en la base de datos
+            mensajeError = "No se ha podido guardar la inscripción.";
+        }
+        catch (Exception ex)
+        {   //log para error durante la inscipcion
+            logger.LogError(ex, "Error al crear la inscripción.");
+            mensajeError = "Se ha producido un error al realizar la inscripción.";
+        }
+        finally
+        {//permitimos volver a usar el formulario al finalizar
+            guardando = false;
+        }
+    }
+}
