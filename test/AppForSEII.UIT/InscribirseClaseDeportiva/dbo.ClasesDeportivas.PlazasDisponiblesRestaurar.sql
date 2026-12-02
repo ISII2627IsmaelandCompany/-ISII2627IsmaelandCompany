@@ -1,3 +1,6 @@
+--restablecemos las plazas del conjunto de datos de prueba
+--después de ejecutar la prueba funcional del FA0
+--asignamos a cada clase sus plazas predeterminadas
 UPDATE [dbo].[ClasesDeportivas]
 SET [PlazasDisponibles] =
     CASE [Id]
