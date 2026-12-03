@@ -348,35 +348,35 @@ public void UC4_Precondicion_UsuarioNoCliente()
     Assert.Contains("Access denied",
         _driver.FindElement(By.TagName("body")).Text);
 }
-// Flujo básico: comprobamos que se muestran correctamente
+//flujo básico: comprobamos que se muestran correctamente
 // los datos personales del cliente autenticado
 [Fact]
 [Trait("LevelTesting", "Functional Testing")]
 public void UC4_FB_DatosClienteCreate()
 {
-    // Arrange: datos esperados del cliente
+    //arrange: datos esperados del cliente (almacenados en  la base de datos de pruebas)
     string nombre = "Peter";
     string apellidos = "Jackson";
     string dni = "00000001R";
     string email = "peter@uclm.es";
     string telefono = "600000003";
 
-    // Act: seleccionamos una clase y accedemos al Create
+    //act: iniciamos sesion, seleccionamos una clase y accedemos al Create
     PasosInicialesCreate();
 
-    // Assert: comprobamos los datos personales del cliente
+    //assert: comprobamos que los datos recuperados del cliente son correctos
     Assert.True(
         crearInscripcion_PO.ComprobarDatosCliente(
             nombre, apellidos, dni, email, telefono),
         "Los datos personales del cliente no son correctos.");
 }
-// Flujo básico: comprobamos las clases seleccionadas
-// y el precio total mostrado en el Create
+//flujo básico: comprobamos las clases seleccionadas
+//y el precio total mostrado en el Create
 [Fact]
 [Trait("LevelTesting", "Functional Testing")]
 public void UC4_FB_ClasesSeleccionadasCreate()
 {
-    // Arrange: datos esperados de la clase seleccionada
+    //arrange: datos esperados de la clase seleccionada
     var clasesEsperadas = new List<string[]>
     {
         new string[]
@@ -391,39 +391,41 @@ public void UC4_FB_ClasesSeleccionadasCreate()
             "12,50 €"
         }
     };
-
+    //precio  esperado al reservar una plaza
     string precioEsperado = "12,50 €";
 
-    // Act: seleccionamos la clase y accedemos al Create
+    //act: seleccionamos la clase y accedemos al Create
     PasosInicialesCreate();
 
-    // Assert: comprobamos los datos de la clase seleccionada
+    //assert: comprobamos los datos de la clase seleccionada
     Assert.True(
         crearInscripcion_PO.ComprobarClasesSeleccionadas(
             clasesEsperadas),
         "Los datos de las clases seleccionadas no son correctos.");
 
-    // Comprobamos el precio total de la inscripción
+    //comprobamos el precio total de la inscripción
     Assert.True(
         crearInscripcion_PO.ComprobarPrecioTotal(precioEsperado),
         "El precio total no es correcto.");
 }
-// FA4: comprobamos que no se puede guardar una
-// inscripción sin introducir los datos obligatorios del pago
+//FA4: comprobamos que no se puede guardar una
+//inscripción sin introducir los datos obligatorios del pago
 [Fact]
 [Trait("LevelTesting", "Functional Testing")]
 public void UC4_FA4_DatosPagoObligatorios()
 {
-    // Arrange
+    //arrange: definimos el mensaje de validacion esperado
     string errorEsperado = "The DatosPago field is required.";
 
-    // Act
+    //act:  accedemos al formulario create
     PasosInicialesCreate();
-
+    //seleccionamos un metodo de pago, pero dejamos 
+    //vacio el campo obligatorio de datos del pago
     crearInscripcion_PO.RellenarDatosPago("Bizum", "");
+    //intentamos guardar la inscripcion
     crearInscripcion_PO.PulsarGuardar();
 
-    // Assert
+    //assert:comprobamos que se muestra el error de validacion
     Assert.Equal(
         errorEsperado,
         crearInscripcion_PO.ObtenerErrorValidacion());
@@ -434,45 +436,46 @@ public void UC4_FA4_DatosPagoObligatorios()
 [Trait("LevelTesting", "Functional Testing")]
 public void UC4_FA5_ConservarDatosCreate()
 {
-    // Arrange
+    //arrange: definimos los datos fictios del pago
+    //y las observaciones que deben conservarse
     string metodoPago = "Bizum";
     string datosPago = "600123456";
     string observaciones = "Necesito material deportivo";
 
-    // Act
+    //act: accedemos al create con la clase de tenis seleccionada
     PasosInicialesCreate();
-
+    //introducimos los datos del pago
     crearInscripcion_PO.RellenarDatosPago(
         metodoPago, datosPago);
-
+    //introducimos las observaciones de  la clase de  tenis  (id 3)
     crearInscripcion_PO.RellenarObservaciones(
         3, observaciones);
 
-    // Volvemos al Select
+    //volvemos al Select para modificar las clases seleccionadas
     crearInscripcion_PO.PulsarModificarClases();
 
-    // Añadimos otra clase deportiva
+    //buscamos y añadimos otra clase deportiva
     listarClases_PO.FiltrarClases("Futbol", "Laura");
     listarClases_PO.AgregarClase("Entrenamiento de futbol");
 
-    // Volvemos al Create
+    //volvemos al Create
     listarClases_PO.PulsarInscribirse();
 
-    // Assert: comprobamos que los datos se conservan
+    //assert: comprobamos que los datos se conservan
     Assert.True(
         crearInscripcion_PO.ComprobarDatosPago(
             metodoPago, datosPago));
-
+    //comprobamos que se  conservan las  observaciones
     Assert.True(
         crearInscripcion_PO.ComprobarObservaciones(
             3, observaciones));
 
-    // Comprobamos que el precio se ha actualizado
+    //comprobamos que el precio se ha actualizado
     Assert.True(
         crearInscripcion_PO.ComprobarPrecioTotal("22,50 €"));
 }
-// Flujo básico: comprobamos que podemos guardar una inscripción
-// utilizando los distintos métodos de pago
+//flujo básico: comprobamos que podemos guardar una inscripción
+//utilizando los distintos métodos de pago
 [Theory]
 [InlineData("Bizum")]
 [InlineData("Efectivo")]
@@ -482,49 +485,59 @@ public void UC4_FA5_ConservarDatosCreate()
 [Trait("LevelTesting", "Functional Testing")]
 public void UC4_FB_GuardarInscripcionCreate(string metodoPago)
 {
-    // Arrange
+    //arrange: definimos los datos ficticios del pago y las observaciones de la inscripcion
     string datosPago = "CU4-UIT-CREATE";
     string observaciones = "Prueba funcional CU4";
 
-    // Act
+   //cada caso de prueba correcto consume una plaza de tenis.
+    //para ejecutar la Theory completa necesitamos al menos
+    //cinco plazas disponibles al comenzar
+    
+    //act: seleccionamos una clase y accedemos al create
     PasosInicialesCreate();
-
+    //rellenamos los datos utilizando el método de pago
+    //proporcionado por cada InlineData
     crearInscripcion_PO.RellenarDatosPago(
         metodoPago, datosPago);
-
+    //introducimos las observaciones de la clase de tenis
     crearInscripcion_PO.RellenarObservaciones(
         3, observaciones);
-
+    //enviamos el formulario para guardar la inscripción
     crearInscripcion_PO.PulsarGuardar();
 
-    // Assert: comprobamos que se navega al Details
-    // con un identificador válido
+    //assert: comprobamos que se navega al Details
+    //con un identificador válido
     Assert.True(
         crearInscripcion_PO.ComprobarInscripcionCreada(),
         "No se ha navegado a los detalles de la inscripción.");
 }
+
+//precondición: comprobamos que un usuario no autenticado
+//no puede acceder directamente al Create
 [Fact]
 [Trait("LevelTesting", "Functional Testing")]
 public void UC4_Precondicion_CreateUsuarioNoAutenticado()
 {
-    // Arrange: no iniciamos sesión
+    //arrange: no iniciamos sesión
 
-    // Act: intentamos acceder directamente al Create
+    //act: intentamos acceder directamente al Create
     _driver.Navigate().GoToUrl(
         _URI + "inscripciones/clases/crear");
 
     var wait = new WebDriverWait(
         _driver, TimeSpan.FromSeconds(30));
 
-    // Assert: comprobamos que nos redirige al login
+    //assert: comprobamos que nos redirige al login
     Assert.True(wait.Until(driver =>
         new Uri(driver.Url).AbsolutePath == "/Account/Login"));
 }
+//precondición: comprobamos que un usuario autenticado
+//sin el rol Customer no puede acceder al Create
 [Fact]
 [Trait("LevelTesting", "Functional Testing")]
 public void UC4_Precondicion_CreateUsuarioNoCliente()
 {
-    // Arrange: iniciamos sesión como administrador
+    //arrange: iniciamos sesión como administrador
     var password = Environment.GetEnvironmentVariable(
         "CU4_ADMIN_TEST_PASSWORD")
         ?? throw new InvalidOperationException(
@@ -539,15 +552,15 @@ public void UC4_Precondicion_CreateUsuarioNoCliente()
         typeof(StaleElementReferenceException),
         typeof(NoSuchElementException));
 
-    // Esperamos a que se complete la autenticación
+    //esperamos a que se complete la autenticación
     wait.Until(driver =>
         driver.FindElement(By.LinkText("elena@uclm.es")).Displayed);
 
-    // Act: intentamos acceder directamente al Create
+    //act: intentamos acceder directamente al Create
     _driver.Navigate().GoToUrl(
         _URI + "inscripciones/clases/crear");
 
-    // Assert: comprobamos que se deniega el acceso
+    //assert: comprobamos que se deniega el acceso
     Assert.True(wait.Until(driver =>
         new Uri(driver.Url).AbsolutePath.Equals(
             "/Account/AccessDenied",
