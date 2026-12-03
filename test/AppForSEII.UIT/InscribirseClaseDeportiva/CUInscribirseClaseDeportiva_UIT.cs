@@ -27,57 +27,57 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
         }
 
         //hacemos los pasos iniciales comunes a las pruebas del select
-     private void PasosIniciales()
-{
-    Precondicion_Login();
-    //esperamos un maximo de 30 segundos a que el enlace del menu este disponible
-    var wait = new WebDriverWait(
-        _driver, TimeSpan.FromSeconds(30));
-    //si blazor modifica el dom o el elemnto todavia no existe,
-    //selenium vuelve a  intentar localizarlo
-    wait.IgnoreExceptionTypes(
-        typeof(StaleElementReferenceException),
-        typeof(NoSuchElementException));
-
-    wait.Until(driver =>
-    {
-        try
+        private void PasosIniciales()
         {
-            var enlace = driver.FindElement(
-                By.LinkText("Clases deportivas"));
-            //comprobamos que el enlace es visible y esta habilitado
-            if (enlace.Displayed && enlace.Enabled)
+            Precondicion_Login();
+            //esperamos un maximo de 30 segundos a que el enlace del menu este disponible
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+            //si blazor modifica el dom o el elemnto todavia no existe,
+            //selenium vuelve a  intentar localizarlo
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            wait.Until(driver =>
             {
-                enlace.Click();
-                return true;
-            }
+                try
+                {
+                    var enlace = driver.FindElement(
+                        By.LinkText("Clases deportivas"));
+                    //comprobamos que el enlace es visible y esta habilitado
+                    if (enlace.Displayed && enlace.Enabled)
+                    {
+                        enlace.Click();
+                        return true;
+                    }
 
-            return false;
+                    return false;
+                }
+                //si chrome detecta que el elemento  ya no pertenece al documento, volvemos a localizarlo
+                catch (UnknownErrorException ex)
+                    when (ex.Message.Contains(
+                        "Node with given id does not belong to the document"))
+                {
+                    return false;
+                }
+            });
+            //comprobamos que hemos llegado a la pantalla select
+            listarClases_PO.WaitForBeingVisible(
+                By.Id("tipoDeporte"));
         }
-        //si chrome detecta que el elemento  ya no pertenece al documento, volvemos a localizarlo
-        catch (UnknownErrorException ex)
-            when (ex.Message.Contains(
-                "Node with given id does not belong to the document"))
-        {
-            return false;
-        }
-    });
-    //comprobamos que hemos llegado a la pantalla select
-    listarClases_PO.WaitForBeingVisible(
-        By.Id("tipoDeporte"));
-}
-//FA1: comprobamos los filtros por deporte, monitor y la combinacion de ambos
-[Theory]
-[InlineData("Tenis", "", "Clase de tenis", "Tenis", "Miguel")]
-[InlineData("", "Laura", "Entrenamiento de futbol", "Futbol", "Laura")]
-[InlineData("Tenis", "Miguel", "Clase de tenis", "Tenis", "Miguel")]
-[Trait("LevelTesting", "Functional Testing")]
+        //FA1: comprobamos los filtros por deporte, monitor y la combinacion de ambos
+        [Theory]
+        [InlineData("Tenis", "", "Clase de tenis", "Tenis", "Miguel")]
+        [InlineData("", "Laura", "Entrenamiento de futbol", "Futbol", "Laura")]
+        [InlineData("Tenis", "Miguel", "Clase de tenis", "Tenis", "Miguel")]
+        [Trait("LevelTesting", "Functional Testing")]
         public void UC4_FA1_FiltrarClases(
-            string filtroDeporte,
-            string filtroMonitor,
-            string descripcion,
-            string deporte,
-            string monitor)
+                    string filtroDeporte,
+                    string filtroMonitor,
+                    string descripcion,
+                    string deporte,
+                    string monitor)
         {
             //arrange: iniciamos sesion y definimos los resultados esperados
             PasosIniciales();
@@ -95,237 +95,419 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
             Assert.True(
                 listarClases_PO.ComprobarListaClases(clasesEsperadas));
         }
-//FA1:comprobamos el filtro por fecha
-[Fact]
-[Trait("LevelTesting", "Functional Testing")]
-public void UC4_FA1_FiltrarPorFecha()
-{
-    //arrange: accedemos al select y definimos la clase esperada
-    PasosIniciales();
+        //FA1:comprobamos el filtro por fecha
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC4_FA1_FiltrarPorFecha()
+        {
+            //arrange: accedemos al select y definimos la clase esperada
+            PasosIniciales();
 
-    var clasesEsperadas = new List<string[]>
+            var clasesEsperadas = new List<string[]>
     {
         new string[] { "Clase de tenis", "Tenis", "Miguel" }
     };
 
-    //act: buscamos las clases del 7 octubre de 2026
-    listarClases_PO.FiltrarClases(
-        "", "", new DateTime(2026, 10, 7));
+            //act: buscamos las clases del 7 octubre de 2026
+            listarClases_PO.FiltrarClases(
+                "", "", new DateTime(2026, 10, 7));
 
-    //assert:comprobamos el resultado de la busqueda
-    Assert.True(
-        listarClases_PO.ComprobarListaClases(clasesEsperadas));
-}
-//FA1:comprobamos una busqueda sin clases que cumplan los filtros
-[Fact]
-[Trait("LevelTesting", "Functional Testing")]
-public void UC4_FA1_FiltrarSinResultados()
-{
-    //arrange: accedemos al select
-    PasosIniciales();
+            //assert:comprobamos el resultado de la busqueda
+            Assert.True(
+                listarClases_PO.ComprobarListaClases(clasesEsperadas));
+        }
+        //FA1:comprobamos una busqueda sin clases que cumplan los filtros
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC4_FA1_FiltrarSinResultados()
+        {
+            //arrange: accedemos al select
+            PasosIniciales();
 
-    //act: cambinamos dos filtor que no coinciden en ninguna clase
-    listarClases_PO.FiltrarClases("Tenis", "Laura");
+            //act: cambinamos dos filtor que no coinciden en ninguna clase
+            listarClases_PO.FiltrarClases("Tenis", "Laura");
 
-    //assert:  comprobamos que se muestra el mensaje correspondiente
-    Assert.Equal(
-        "No hay clases deportivas con esos criterios.",
-        listarClases_PO.ObtenerMensajeError());
-}
-//flujo basico: comprobamos que podemos añadir una clase al carrito
-[Fact]
-[Trait("LevelTesting", "Functional Testing")]
-public void UC4_FB_AgregarClase()
-{
-    //arrange: buscamos la clase que queremos seleccionar
-    PasosIniciales();
+            //assert:  comprobamos que se muestra el mensaje correspondiente
+            Assert.Equal(
+                "No hay clases deportivas con esos criterios.",
+                listarClases_PO.ObtenerMensajeError());
+        }
+        //flujo basico: comprobamos que podemos añadir una clase al carrito
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC4_FB_AgregarClase()
+        {
+            //arrange: buscamos la clase que queremos seleccionar
+            PasosIniciales();
 
-    listarClases_PO.FiltrarClases("Tenis", "Miguel");
+            listarClases_PO.FiltrarClases("Tenis", "Miguel");
 
-    var clasesEsperadas = new List<string[]>
+            var clasesEsperadas = new List<string[]>
     {
         new string[] { "Clase de tenis" }
     };
 
-    //act: añadimos la clase al carrito
-    listarClases_PO.AgregarClase("Clase de tenis");
+            //act: añadimos la clase al carrito
+            listarClases_PO.AgregarClase("Clase de tenis");
 
-    //assert: comprobamos que la clase aparece ene le carrito
-    Assert.True(
-        listarClases_PO.ComprobarCarrito(clasesEsperadas));
-}
-//flujo  basico comprobamos que la actualizacion del subtotal
-//al reservar dos o tres plazas
-[Theory]
-[InlineData(2, "25,00 €")]
-[InlineData(3, "37,50 €")]
-[Trait("LevelTesting", "Functional Testing")]
-public void UC4_FB_ModificarPlazas(
-    int plazas, string subtotalEsperado)
-{
-    //arrange: buscamos y añadimos una clase al carrito
-    PasosIniciales();
+            //assert: comprobamos que la clase aparece ene le carrito
+            Assert.True(
+                listarClases_PO.ComprobarCarrito(clasesEsperadas));
+        }
+        //flujo  basico comprobamos que la actualizacion del subtotal
+        //al reservar dos o tres plazas
+        [Theory]
+        [InlineData(2, "25,00 €")]
+        [InlineData(3, "37,50 €")]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC4_FB_ModificarPlazas(
+            int plazas, string subtotalEsperado)
+        {
+            //arrange: buscamos y añadimos una clase al carrito
+            PasosIniciales();
 
-    listarClases_PO.FiltrarClases("Tenis", "Miguel");
-    listarClases_PO.AgregarClase("Clase de tenis");
+            listarClases_PO.FiltrarClases("Tenis", "Miguel");
+            listarClases_PO.AgregarClase("Clase de tenis");
 
-    //act:modificamos el  numero de plazas seleccionadas
-    listarClases_PO.CambiarPlazas("Clase de tenis", plazas);
+            //act:modificamos el  numero de plazas seleccionadas
+            listarClases_PO.CambiarPlazas("Clase de tenis", plazas);
 
-    //assert:comprobamos que el subtotal se calcula correctamente
-    Assert.True(listarClases_PO.ComprobarSubtotal(
-        "Clase de tenis", subtotalEsperado));
-}
-//FA2: comprobamos que podemos eliminar una clase del carrito
-//y que se actualiza el precio  total
-[Fact]
-[Trait("LevelTesting", "Functional Testing")]
-public void UC4_FA2_EliminarClase()
-{
-    //arrange_añadimos dos clases al carrito
-    PasosIniciales();
+            //assert:comprobamos que el subtotal se calcula correctamente
+            Assert.True(listarClases_PO.ComprobarSubtotal(
+                "Clase de tenis", subtotalEsperado));
+        }
+        //FA2: comprobamos que podemos eliminar una clase del carrito
+        //y que se actualiza el precio  total
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC4_FA2_EliminarClase()
+        {
+            //arrange_añadimos dos clases al carrito
+            PasosIniciales();
 
-    listarClases_PO.FiltrarClases("", "");
+            listarClases_PO.FiltrarClases("", "");
 
-    listarClases_PO.AgregarClase("Entrenamiento de futbol");
-    listarClases_PO.AgregarClase("Clase de tenis");
-    //comprobamos el precio total antes de eliminar la clase
-    Assert.True(
-        listarClases_PO.ComprobarPrecioTotal("22,50 €"));
-    //definimos  las clases que deben permanecer en el carrito
-    var clasesEsperadas = new List<string[]>
+            listarClases_PO.AgregarClase("Entrenamiento de futbol");
+            listarClases_PO.AgregarClase("Clase de tenis");
+            //comprobamos el precio total antes de eliminar la clase
+            Assert.True(
+                listarClases_PO.ComprobarPrecioTotal("22,50 €"));
+            //definimos  las clases que deben permanecer en el carrito
+            var clasesEsperadas = new List<string[]>
     {
         new string[] { "Entrenamiento de futbol" }
     };
 
-    //act:  eliminamos la clase de tenis
-    listarClases_PO.EliminarClase("Clase de tenis");
+            //act:  eliminamos la clase de tenis
+            listarClases_PO.EliminarClase("Clase de tenis");
 
-    //assert:comprobamos que se actualiza el precio total
-    Assert.True(
-        listarClases_PO.ComprobarPrecioTotal("10,00 €"));
-    //comprobamos que solamente permanece la clase de futbol
-    Assert.True(
-        listarClases_PO.ComprobarCarrito(clasesEsperadas));
-}
-//FA3: comprobamos que no se puede continuar con el carrito
-[Fact]
-[Trait("LevelTesting", "Functional Testing")]
-public void UC4_FA3_CarritoVacio()
-{
-    //arrange:accedemos al select
-    PasosIniciales();
+            //assert:comprobamos que se actualiza el precio total
+            Assert.True(
+                listarClases_PO.ComprobarPrecioTotal("10,00 €"));
+            //comprobamos que solamente permanece la clase de futbol
+            Assert.True(
+                listarClases_PO.ComprobarCarrito(clasesEsperadas));
+        }
+        //FA3: comprobamos que no se puede continuar con el carrito
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC4_FA3_CarritoVacio()
+        {
+            //arrange:accedemos al select
+            PasosIniciales();
 
-    //comprobamos que inicialmente está deshabilitado
-    Assert.True(
-        listarClases_PO.ComprobarInscribirseDeshabilitado());
-    //añadimos una clase al carrito
-    listarClases_PO.FiltrarClases("Tenis", "Miguel");
-    listarClases_PO.AgregarClase("Clase de tenis");
+            //comprobamos que inicialmente está deshabilitado
+            Assert.True(
+                listarClases_PO.ComprobarInscribirseDeshabilitado());
+            //añadimos una clase al carrito
+            listarClases_PO.FiltrarClases("Tenis", "Miguel");
+            listarClases_PO.AgregarClase("Clase de tenis");
 
-    //comprobamos que el botón se habilita al seleccionar una clase
-    listarClases_PO.WaitForBeingClickable(
-        By.Id("inscribirse"));
+            //comprobamos que el botón se habilita al seleccionar una clase
+            listarClases_PO.WaitForBeingClickable(
+                By.Id("inscribirse"));
 
-    //act:eliminamos la unica clase seleccionada
-    listarClases_PO.EliminarClase("Clase de tenis");
+            //act:eliminamos la unica clase seleccionada
+            listarClases_PO.EliminarClase("Clase de tenis");
 
-    //esperamos a que Blazor actualice el botón
-    var wait = new WebDriverWait(
-        _driver, TimeSpan.FromSeconds(10));
+            //esperamos a que Blazor actualice el botón
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(10));
 
-    wait.IgnoreExceptionTypes(
-        typeof(StaleElementReferenceException));
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException));
 
-    //assert:comprobamos que el boton vuelve a deshabilitarse
-    Assert.True(wait.Until(driver =>
-        listarClases_PO.ComprobarInscribirseDeshabilitado()));
-}
-//FA0: comprobamos el comportamiento cuando no existen
-//clases deportivas con plazas disponibles
-[Fact]
-[Trait("LevelTesting", "Functional Testing")]
-[Trait("DatabaseState", "NoAvailableClasses")]
-public void UC4_FA0_SinClasesDisponibles()
-{
-    //arrange:todas las clases deben tener cero plazas disponibles
-    //antes de ejecutar la prueba utilizamos el script
-    // dbo.ClasesDeportivas.PlazasDisponibles0.sql
+            //assert:comprobamos que el boton vuelve a deshabilitarse
+            Assert.True(wait.Until(driver =>
+                listarClases_PO.ComprobarInscribirseDeshabilitado()));
+        }
+        //FA0: comprobamos el comportamiento cuando no existen
+        //clases deportivas con plazas disponibles
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        [Trait("DatabaseState", "NoAvailableClasses")]
+        public void UC4_FA0_SinClasesDisponibles()
+        {
+            //arrange:todas las clases deben tener cero plazas disponibles
+            //antes de ejecutar la prueba utilizamos el script
+            // dbo.ClasesDeportivas.PlazasDisponibles0.sql
 
-    //act: accedemos al Select
-    PasosIniciales();
+            //act: accedemos al Select
+            PasosIniciales();
 
-    //assert:comprobamos el mensaje mostrado
-    Assert.Equal(
-        "No hay clases deportivas con esos criterios.",
-        listarClases_PO.ObtenerMensajeError());
-    //comprobamos que no aparece la tabla de clases
-    Assert.True(
-        listarClases_PO.ComprobarTablaClasesAusente());
-    //comprobamos que no podemos continuar con la inscripcion
-    Assert.True(
-        listarClases_PO.ComprobarInscribirseDeshabilitado());
-        //después de ejecutar esta prueba debemos volver a preparar
-        //los datos mediante el script
-        //dbo.ClasesDeportivas.PlazasDisponiblesRestaurar.sql
-}
-//precondicion:comprobamos que un usuario no autenticado 
-//no puede acceder al select
-[Fact]
-[Trait("LevelTesting", "Functional Testing")]
-public void UC4_Precondicion_UsuarioNoAutenticado()
-{
-    //arrange: no iniciamos sesión
+            //assert:comprobamos el mensaje mostrado
+            Assert.Equal(
+                "No hay clases deportivas con esos criterios.",
+                listarClases_PO.ObtenerMensajeError());
+            //comprobamos que no aparece la tabla de clases
+            Assert.True(
+                listarClases_PO.ComprobarTablaClasesAusente());
+            //comprobamos que no podemos continuar con la inscripcion
+            Assert.True(
+                listarClases_PO.ComprobarInscribirseDeshabilitado());
+            //después de ejecutar esta prueba debemos volver a preparar
+            //los datos mediante el script
+            //dbo.ClasesDeportivas.PlazasDisponiblesRestaurar.sql
+        }
+        //precondicion:comprobamos que un usuario no autenticado 
+        //no puede acceder al select
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC4_Precondicion_UsuarioNoAutenticado()
+        {
+            //arrange: no iniciamos sesión
 
-    //act: intentamos acceder directamente al SELECT
-    _driver.Navigate().GoToUrl(
-        _URI + "inscripciones/clases");
+            //act: intentamos acceder directamente al SELECT
+            _driver.Navigate().GoToUrl(
+                _URI + "inscripciones/clases");
 
-    var wait = new WebDriverWait(
-        _driver, TimeSpan.FromSeconds(30));
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
 
-    //assert: comprobamos que nos redirige al login
-    Assert.True(wait.Until(driver =>
-        new Uri(driver.Url).AbsolutePath == "/Account/Login"));
-}
-//precondición: comprobamos que un usuario autenticado
-//sin el rol Customer no puede acceder al Select
-[Fact]
-[Trait("LevelTesting", "Functional Testing")]
-public void UC4_Precondicion_UsuarioNoCliente()
-{
-    //arrange: iniciamos sesión como administrador
-    var password = Environment.GetEnvironmentVariable(
-        "CU4_ADMIN_TEST_PASSWORD")
-        ?? throw new InvalidOperationException(
-            "Falta configurar la contraseña del administrador.");
-    //iniciamos sesion con un usuario que no tiene el rol customer
-    Perform_login("elena@uclm.es", password);
+            //assert: comprobamos que nos redirige al login
+            Assert.True(wait.Until(driver =>
+                new Uri(driver.Url).AbsolutePath == "/Account/Login"));
+        }
+        //precondición: comprobamos que un usuario autenticado
+        //sin el rol Customer no puede acceder al Select
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC4_Precondicion_UsuarioNoCliente()
+        {
+            //arrange: iniciamos sesión como administrador
+            var password = Environment.GetEnvironmentVariable(
+                "CU4_ADMIN_TEST_PASSWORD")
+                ?? throw new InvalidOperationException(
+                    "Falta configurar la contraseña del administrador.");
+            //iniciamos sesion con un usuario que no tiene el rol customer
+            Perform_login("elena@uclm.es", password);
 
-    var wait = new WebDriverWait(
-        _driver, TimeSpan.FromSeconds(30));
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
 
-    wait.IgnoreExceptionTypes(
-        typeof(StaleElementReferenceException),
-        typeof(NoSuchElementException));
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
 
-    //esperamos a que el administrador haya iniciado sesión
-    wait.Until(driver =>
-        driver.FindElement(By.LinkText("elena@uclm.es")).Displayed);
+            //esperamos a que el administrador haya iniciado sesión
+            wait.Until(driver =>
+                driver.FindElement(By.LinkText("elena@uclm.es")).Displayed);
 
-    //act:intentamos acceder directamente al select
-    _driver.Navigate().GoToUrl(
-        _URI + "inscripciones/clases");
+            //act:intentamos acceder directamente al select
+            _driver.Navigate().GoToUrl(
+                _URI + "inscripciones/clases");
 
-    //assert: comprobamos la redirección
-    Assert.True(wait.Until(driver =>
-        new Uri(driver.Url).AbsolutePath.Equals(
-            "/Account/AccessDenied",
-            StringComparison.OrdinalIgnoreCase)));
+            //assert: comprobamos la redirección
+            Assert.True(wait.Until(driver =>
+                new Uri(driver.Url).AbsolutePath.Equals(
+                    "/Account/AccessDenied",
+                    StringComparison.OrdinalIgnoreCase)));
 
-    //comprobamos el mensaje mostrado
-    Assert.Contains("Access denied",
-        _driver.FindElement(By.TagName("body")).Text);
-}
+            //comprobamos el mensaje mostrado
+            Assert.Contains("Access denied",
+                _driver.FindElement(By.TagName("body")).Text);
+        }
+
+
+
+
+
+
+
+
+
+        //pruebas details
+        //flujo básico: comprobamos los detalles de una inscripción existente
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC4_FB_DetallesInscripcion()
+        {
+            //arrange: creamos el page object del Details
+            var detallesInscripcion_PO =
+                new DetallesInscripcion_PO(_driver, _output);
+
+            //definimos las clases esperadas siguiendo de la inscripcion con id 1
+            //el orden de las columnas de la tabla
+            var clasesEsperadas = new List<string[]>
+    {
+        new string[]
+        {
+            "Entrenamiento de baloncesto",
+            "Baloncesto",
+            "05/10/2026 18:00",
+            "2",
+            "16,00 €",
+            "Sin observaciones"
+        },
+        new string[]
+        {
+            "Entrenamiento de futbol",
+            "Futbol",
+            "06/10/2026 19:00",
+            "1",
+            "10,00 €",
+            "Sin observaciones"
+        }
+    };
+
+            //act: iniciamos sesión como cliente
+            Precondicion_Login();
+
+            //establecemos una espera maxima de 30 segundos
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+            //permitimos que selenium vuelva a localizar los elementos
+            //mientras blazor actualiza la interfaz
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+            //esperamos a que se complete la autenticacion del cliente
+            wait.Until(driver =>
+                driver.FindElement(By.LinkText("peter@uclm.es")).Displayed);
+
+            //accedemos a los detalles de la inscripción existente  (del cliente autenticado)
+            _driver.Navigate().GoToUrl(
+                _URI + "inscripciones/clases/detalles?id=1");
+
+            //assert: comprobamos los datos personales y generales, plazas y precio  total
+            Assert.True(
+                detallesInscripcion_PO.ComprobarDetallesInscripcion(
+                    "Peter",
+                    "Jackson",
+                    "00000001R",
+                    "peter@uclm.es",
+                    "600000003",
+                    1,
+                    new DateTime(2026, 10, 20),
+                    "Tarjeta",
+                    3,
+                    "26,00 €"),
+                "Los detalles de la inscripción no son correctos.");
+
+            //comprobamos las clases asociadas a la inscripción  coinciden con las esperados
+            Assert.True(
+                detallesInscripcion_PO.ComprobarClasesInscritas(
+                    clasesEsperadas),
+                "Las clases inscritas no son correctas.");
+        }
+
+        //comprobamos los mensajes de error al consultar
+        //inscripciones con identificadores inválidos o inexistentes
+        [Theory]
+        [InlineData(0, "El identificador de la inscripción no es válido.")]
+        [InlineData(-1, "El identificador de la inscripción no es válido.")]
+        [InlineData(99999, "No existe la inscripción o no tienes autorización para consultarla.")]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC4_Details_IdentificadorIncorrecto(
+            int id, string errorEsperado)
+        {
+            //arrange: creamos el page object del details
+            //cada inlina proporciona identificador y su error esperado
+            var detallesInscripcion_PO =
+                new DetallesInscripcion_PO(_driver, _output);
+
+            //act: iniciamos sesión como cliente
+            Precondicion_Login();
+
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+            //permitimos reintentar la busqueda de elementos durante la actualizacion de la  interfaz
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            //esperamos a que se complete la autenticación
+            wait.Until(driver =>
+                driver.FindElement(By.LinkText("peter@uclm.es")).Displayed);
+
+            //intentamos consultar la inscripción
+            //id proporcionado por cada caso de prueba
+            _driver.Navigate().GoToUrl(
+                _URI + $"inscripciones/clases/detalles?id={id}");
+
+            //assert: comprobamos el mensaje de error coincide con el mensaje de error esperado
+            Assert.Equal(
+                errorEsperado,
+                detallesInscripcion_PO.ObtenerMensajeError());
+        }
+        //precondición: un usuario no autenticado no puede
+        //consultar los detalles de una inscripción
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC4_Precondicion_DetailsUsuarioNoAutenticado()
+        {
+            //arrange: no iniciamos sesión
+
+            //act: intentamos acceder directamente al Details
+            //mediante la url de  una inscripcion existente
+            _driver.Navigate().GoToUrl(
+                _URI + "inscripciones/clases/detalles?id=1");
+            //esperamos un maximo de 30 segundosa la redireccion
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            //assert: comprobamos que nos redirige al login
+            Assert.True(wait.Until(driver =>
+                new Uri(driver.Url).AbsolutePath == "/Account/Login"));
+        }
+        //precondición: un usuario sin el rol Customer
+        //no puede consultar los detalles de una inscripción
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC4_Precondicion_DetailsUsuarioNoCliente()
+        {
+            //arrange: iniciamos sesión como administrador  (obtenemos contraseña mediante una variable de entorno)
+            var password = Environment.GetEnvironmentVariable(
+                "CU4_ADMIN_TEST_PASSWORD")
+                ?? throw new InvalidOperationException(
+                    "Falta configurar la contraseña del administrador.");
+            //iniciamos sesion con un  usuario sin el rol customer
+            Perform_login("elena@uclm.es", password);
+
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+            //permitimos que Selenium vuelva a localizar los elementos
+            //mientras Blazor actualiza la interfaz
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            //esperamos a que se complete la autenticación
+            wait.Until(driver =>
+                driver.FindElement(By.LinkText("elena@uclm.es")).Displayed);
+
+            //act: intentamos acceder directamente al Details
+            _driver.Navigate().GoToUrl(
+                _URI + "inscripciones/clases/detalles?id=1");
+
+            //assert: comprobamos que se deniega el acceso
+            Assert.True(wait.Until(driver =>
+                new Uri(driver.Url).AbsolutePath.Equals(
+                    "/Account/AccessDenied",
+                    StringComparison.OrdinalIgnoreCase)));
+            //Comprobamos también el mensaje mostrado al usuario
+            Assert.Contains("Access denied",
+                _driver.FindElement(By.TagName("body")).Text);
+        }
     }
 }
