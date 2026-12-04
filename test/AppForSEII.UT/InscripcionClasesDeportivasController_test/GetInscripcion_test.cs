@@ -125,8 +125,8 @@ var expectedInscripcion = new InscripcionClaseDeportivaDetailDTO(
     // Comprobamos que el resultado contiene un DTO de detalle de inscripcion
 var inscripcionActual = Assert.IsType<InscripcionClaseDeportivaDetailDTO>(okResult.Value);
 
-// Comparamos el DTO esperado con el obtenido usando Equals
-Assert.True(expectedInscripcion.Equals(inscripcionActual));
+// comparamos el objeto completo esperado con el devuelto por el GET
+Assert.Equal(expectedInscripcion, inscripcionActual);
 }
 
 //not found

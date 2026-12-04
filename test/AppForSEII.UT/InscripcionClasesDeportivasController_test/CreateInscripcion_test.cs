@@ -386,8 +386,8 @@ var expectedInscripcion = new InscripcionClaseDeportivaDetailDTO(
     MetodoPago.Tarjeta,                   // metodo de pago
     clasesEsperadas                       // clases inscritas esperadas
 );
-// comprobamos que los datos esperados coincidan con los que devuelve el POST
-Assert.True(expectedInscripcion.Equals(inscripcionActual));
+// comparamos el objeto completo esperado con el devuelto por el POST
+Assert.Equal(expectedInscripcion, inscripcionActual);
 // consultamos la clase deportiva directamente en SQLLITE
 // asNoTracking evita utilizar el objeto que ya teniamos en memoria
 var claseActual = await _context.ClasesDeportivas
