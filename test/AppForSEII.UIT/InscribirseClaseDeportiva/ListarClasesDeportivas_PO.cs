@@ -112,6 +112,36 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
             //seleccionamos el número de plazas
             selector.SelectByValue(plazas.ToString());
         }
+        //comprobamos las opciones disponibles en el desplegable de plazas
+        public bool ComprobarOpcionesPlazas(
+            string descripcion, int maximoEsperado)
+        {
+            WaitForBeingVisible(_tablaCarritoBy);
+
+            //obtenemos las filas del carrito
+            var filas = _driver.FindElement(_tablaCarritoBy)
+                .FindElements(By.CssSelector("tbody tr"));
+
+            //localizamos la clase seleccionada
+            var fila = filas.Single(f =>
+                f.FindElement(By.TagName("td")).Text == descripcion);
+
+            //localizamos el desplegable de plazas
+            var selector = new SelectElement(
+                fila.FindElement(By.CssSelector("select[id^='plazas_']")));
+
+            //obtenemos las opciones disponibles
+            var opciones = selector.Options
+                .Select(o => o.Text).ToList();
+
+            //generamos las opciones esperadas
+            var opcionesEsperadas = Enumerable.Range(1, maximoEsperado)
+                .Select(n => n.ToString()).ToList();
+
+            //comprobamos que las opciones coinciden
+            return opciones.SequenceEqual(opcionesEsperadas);
+        }
+
         //comprobamos el subtotal de una clase seleccionada se actualiza correctamente
         public bool ComprobarSubtotal(string descripcion, string subtotalEsperado)
         {   //establecemos una espera maxima de diez segundos
