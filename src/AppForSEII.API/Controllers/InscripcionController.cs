@@ -105,14 +105,14 @@ namespace AppForSEII.API.Controllers
             return Ok(inscripcion);
         }
 
+
         [HttpPost]
         [Route("[action]")]
         [ProducesResponseType(typeof(InscripcionDetailDTO), (int)HttpStatusCode.Created)]
         [ProducesResponseType(typeof(ValidationProblemDetails), (int)HttpStatusCode.BadRequest)]
         [ProducesResponseType((int)HttpStatusCode.Conflict)]
-        public async Task<ActionResult> CrearInscripcion(CrearInscripcionDTO crearInscripcionDTO)//post de crear inscripcion
+        public async Task<ActionResult> CrearInscripcion(CrearInscripcionDTO crearInscripcionDTO)
         {
-            //VALIDAMOS LOS DATOS RECIBIDOS (FLUJOS ALTERNATIVOS)
             // Comprobar que se ha seleccionado al menos una competición
             if (crearInscripcionDTO.CompeticionesSeleccionadas == null ||
                 crearInscripcionDTO.CompeticionesSeleccionadas.Count == 0)
@@ -120,6 +120,26 @@ namespace AppForSEII.API.Controllers
                 ModelState.AddModelError(
                     "CompeticionesSeleccionadas",
                     "Debe seleccionar al menos una competición.");
+
+                return BadRequest(new ValidationProblemDetails(ModelState));
+            }
+
+            // Comprobar que se ha elegido un método de pago válido
+            if (!Enum.IsDefined(typeof(MetodoPago), crearInscripcionDTO.MetodoPago))
+            {
+                ModelState.AddModelError(
+                    "MetodoPago",
+                    "Debe seleccionar un método de pago válido.");
+
+                return BadRequest(new ValidationProblemDetails(ModelState));
+            }
+
+            // Comprobar que se han introducido los datos del pago
+            if (string.IsNullOrWhiteSpace(crearInscripcionDTO.DatosPago))
+            {
+                ModelState.AddModelError(
+                    "DatosPago",
+                    "Debe introducir los datos necesarios para realizar el pago.");
 
                 return BadRequest(new ValidationProblemDetails(ModelState));
             }
@@ -140,7 +160,8 @@ namespace AppForSEII.API.Controllers
 
             // Buscar al cliente por su nombre de usuario
             var cliente = await _context.Users
-                .FirstOrDefaultAsync(u => u.UserName == crearInscripcionDTO.NombreUsuarioCliente);
+                .FirstOrDefaultAsync(u =>
+                    u.UserName == crearInscripcionDTO.NombreUsuarioCliente);
 
             if (cliente == null)
             {
@@ -148,6 +169,20 @@ namespace AppForSEII.API.Controllers
                     $"No existe el cliente {crearInscripcionDTO.NombreUsuarioCliente}");
 
                 return BadRequest();
+            }
+
+            // Comprobar que los datos personales recibidos coinciden con el perfil del cliente
+            if (cliente.Name != crearInscripcionDTO.Nombre ||
+                cliente.Surname != crearInscripcionDTO.Apellidos ||
+                cliente.DNI != crearInscripcionDTO.DNI ||
+                !string.Equals(cliente.Email, crearInscripcionDTO.Email, StringComparison.OrdinalIgnoreCase) ||
+                cliente.PhoneNumber != crearInscripcionDTO.Telefono)
+            {
+                ModelState.AddModelError(
+                    "Cliente",
+                    "Los datos personales no coinciden con el perfil del cliente.");
+
+                return BadRequest(new ValidationProblemDetails(ModelState));
             }
 
             // Obtener las competiciones seleccionadas desde la base de datos
@@ -164,7 +199,7 @@ namespace AppForSEII.API.Controllers
 
                 return BadRequest(new ValidationProblemDetails(ModelState));
             }
-            //COMPROBACIONES
+
             // Comprobar que todas las competiciones tienen plazas disponibles
             foreach (var competicion in competiciones)
             {
@@ -184,10 +219,10 @@ namespace AppForSEII.API.Controllers
             // Calcular el precio total usando los precios almacenados en la base de datos
             decimal precioTotal = competiciones.Sum(c => c.Precio);
 
-            // Crear la inscripción
+            // Crear la inscripción con los datos del cliente y del pago
             var inscripcion = new Inscripcion(
                 cliente,
-                string.Empty,
+                crearInscripcionDTO.DatosPago,
                 DateTime.Now,
                 crearInscripcionDTO.MetodoPago,
                 precioTotal
@@ -210,9 +245,9 @@ namespace AppForSEII.API.Controllers
                 inscripcion.CompeticionInscripciones.Add(relacion);
             }
 
-
             try
             {
+                // Guardar la inscripción y sus competiciones en la base de datos
                 _context.Inscripciones.Add(inscripcion);
                 await _context.SaveChangesAsync();
             }
@@ -222,7 +257,7 @@ namespace AppForSEII.API.Controllers
 
                 return Conflict();
             }
-            //INSERTAMOS LOS DATOS EN LA BDA
+
             // Preparar los datos de la inscripción creada
             var inscripcionDetail = new InscripcionDetailDTO(
                 inscripcion.Id,
@@ -235,24 +270,25 @@ namespace AppForSEII.API.Controllers
                 inscripcion.PrecioTotal,
                 inscripcion.MetodoPago,
                 inscripcion.CompeticionInscripciones
-                    // Obtenemos las competiciones incluidas en la inscripción creada
                     .Select(ci => new InscripcionItemDTO(
-                        ci.CompeticionId,          // Identificador de la competición
-                        ci.Competicion.Nombre,     // Nombre de la competición
-                        ci.Competicion.Lugar,      // Lugar de celebración
-                        ci.Competicion.Fecha,      // Fecha de celebración
-                        ci.Competicion.Precio,     // Precio de la competición
-                        ci.ProblemasFisicos        // Problemas físicos indicados por el cliente
+                        ci.CompeticionId,
+                        ci.Competicion.Nombre,
+                        ci.Competicion.Lugar,
+                        ci.Competicion.Fecha,
+                        ci.Competicion.Precio,
+                        ci.ProblemasFisicos
                     ))
                     .ToList()
             );
-            //DEVOLVEMOS EL OK Y EL DETAIL
+
+            // Devolver la inscripción creada
             return CreatedAtAction(
                 nameof(GetInscripcion),
                 new { id = inscripcion.Id },
                 inscripcionDetail
             );
         }
+
 
     }
 }
