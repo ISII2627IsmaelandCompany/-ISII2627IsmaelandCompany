@@ -29,7 +29,7 @@ namespace AppForSEII.API.DTOs.InscripcionClaseDeportivaDTOs
         //valor incial vacio obligar a introducir el valor
         public string ClienteUserName { get; set; } = string.Empty;
         //Los datos de pago son obligatorios
-         // AllowEmptyStrings=false no permite cadenas vacias
+        // AllowEmptyStrings=false no permite cadenas vacias
         [Required(AllowEmptyStrings = false, ErrorMessage = "Debe introducir los datos de pago")]
         //informacion del pago introducida por el cliente
         //valor incial vacio obligar a introducir el valor
@@ -43,17 +43,45 @@ namespace AppForSEII.API.DTOs.InscripcionClaseDeportivaDTOs
         //cada ItemDTO contiene los datos de una clase seleccionada
         public IList<InscripcionClaseDeportivaItemDTO> ClasesInscritas { get; set; }
             = new List<InscripcionClaseDeportivaItemDTO>();//inicialmente lista vacia
-            //calcula el precio total de la inscripcion
-            //es de tipo decimal por el dinero
+                                                           //calcula el precio total de la inscripcion
+                                                           //es de tipo decimal por el dinero
         public decimal PrecioTotal
         {//solo tiene get porque el precio se calcula automaticamente
             get
             {//sum suma el precio de cada clase inscrita
-            //ci representa cada ItemDTO de la lista
-            //ci.Precio obtiene el precio de ese item 
-            //devuelve la suma de todos los precios
+             //ci representa cada ItemDTO de la lista
+             //ci.Precio obtiene el precio de ese item 
+             //devuelve la suma de todos los precios
                 return ClasesInscritas.Sum(ci => ci.Precio);
             }
         }
+        //comparamos dos DTOs de creación de inscripciones
+        public override bool Equals(object? obj)
+        {
+            return obj is InscripcionClaseDeportivaForCreateDTO dTO &&
+                   ClienteUserName == dTO.ClienteUserName &&
+                   DatosPago == dTO.DatosPago &&
+                   MetodoPago == dTO.MetodoPago &&
+                   ClasesInscritas.SequenceEqual(dTO.ClasesInscritas);
+        }
+
+        //generamos el hash a partir de los atributos del DTO
+        public override int GetHashCode()
+        {
+            HashCode hash = new HashCode();
+
+            hash.Add(ClienteUserName);
+            hash.Add(DatosPago);
+            hash.Add(MetodoPago);
+
+            //añadimos cada clase inscrita al hash
+            foreach (var clase in ClasesInscritas)
+            {
+                hash.Add(clase);
+            }
+
+            return hash.ToHashCode();
+        }
+
     }
 }

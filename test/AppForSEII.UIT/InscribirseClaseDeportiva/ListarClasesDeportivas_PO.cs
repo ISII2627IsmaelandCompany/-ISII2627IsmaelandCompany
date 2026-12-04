@@ -206,5 +206,11 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
         {
             return _driver.FindElements(_tablaClasesBy).Count == 0;
         }
+        // Pulsamos el botón Inscribirse para acceder al formulario Create
+        public void PulsarInscribirse()
+        {
+        WaitForBeingClickable(_inscribirseBy);
+        _driver.FindElement(_inscribirseBy).Click();
+        }
     }
 }
