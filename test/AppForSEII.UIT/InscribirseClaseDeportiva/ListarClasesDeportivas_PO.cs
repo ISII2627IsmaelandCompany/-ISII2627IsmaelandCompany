@@ -209,8 +209,43 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
         // Pulsamos el botón Inscribirse para acceder al formulario Create
         public void PulsarInscribirse()
         {
-        WaitForBeingClickable(_inscribirseBy);
-        _driver.FindElement(_inscribirseBy).Click();
+            WaitForBeingClickable(_inscribirseBy);
+            _driver.FindElement(_inscribirseBy).Click();
+        }
+        //obtenemos las plazas disponibles de una clase deportiva
+        //obtenemos las plazas disponibles de una clase deportiva
+        public int ObtenerPlazasDisponibles(string descripcion)
+        {
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            //permitimos volver a localizar los elementos
+            //cuando Blazor actualiza la interfaz
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            int plazas = 0;
+
+            wait.Until(driver =>
+            {
+                //buscamos la fila correspondiente a la clase
+                var fila = driver.FindElement(By.Id("tablaClases"))
+                    .FindElements(By.CssSelector("tbody tr"))
+                    .FirstOrDefault(f =>
+                        f.FindElements(By.TagName("td"))[0].Text
+                            == descripcion);
+
+                if (fila == null)
+                    return false;
+
+                //obtenemos las plazas disponibles
+                var columnas = fila.FindElements(By.TagName("td"));
+
+                return int.TryParse(columnas[6].Text, out plazas);
+            });
+
+            return plazas;
         }
     }
 }
