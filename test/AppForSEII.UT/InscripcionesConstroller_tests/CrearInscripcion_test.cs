@@ -44,65 +44,108 @@ public class CrearInscripcion_test : AppForSEII4SqliteUT
         _context.SaveChanges();
     }
 
+    // Crea un DTO con los datos válidos del cliente para reutilizarlo.
+    private static CrearInscripcionDTO CrearDTO(
+        string nombreUsuario,
+        IList<InscripcionItemDTO>? competiciones)
+    {
+        return new CrearInscripcionDTO
+        {
+            NombreUsuarioCliente = nombreUsuario,
+            Nombre = "Jose",
+            Apellidos = "Garcia",
+            DNI = "12345678A",
+            Email = "jose.garcia@uclm.es",
+            Telefono = "123456789",
+            MetodoPago = MetodoPago.Bizum,
+            DatosPago = "123456789",
+            CompeticionesSeleccionadas = competiciones!
+        };
+    }
+
     // Devuelve los casos de prueba para el método CrearInscripcion.
     public static IEnumerable<object[]> CasosTestPara_CrearInscripcion()
     {
         // Caso 1: no se seleccionan competiciones.
-        var SinCompeticiones = new CrearInscripcionDTO
-        {
-            NombreUsuarioCliente = "jose.garcia@uclm.es",
-            MetodoPago = MetodoPago.Bizum,
-            CompeticionesSeleccionadas = new List<InscripcionItemDTO>()
-        };
+        var SinCompeticiones = CrearDTO(
+            "jose.garcia@uclm.es",
+            new List<InscripcionItemDTO>()
+        );
 
         // Caso 2: se selecciona dos veces la misma competición.
-        var CompeticionDuplicada = new CrearInscripcionDTO
-        {
-            NombreUsuarioCliente = "jose.garcia@uclm.es",
-            MetodoPago = MetodoPago.Bizum,
-            CompeticionesSeleccionadas = new List<InscripcionItemDTO>
+        var CompeticionDuplicada = CrearDTO(
+            "jose.garcia@uclm.es",
+            new List<InscripcionItemDTO>
             {
                 new InscripcionItemDTO { IdCompeticion = 1, ProblemasFisicos = "Ninguno" },
                 new InscripcionItemDTO { IdCompeticion = 1, ProblemasFisicos = "Ninguno" }
             }
-        };
+        );
 
         // Caso 3: se selecciona una competición inexistente.
-        var CompeticionInexistente = new CrearInscripcionDTO
-        {
-            NombreUsuarioCliente = "jose.garcia@uclm.es",
-            MetodoPago = MetodoPago.Bizum,
-            CompeticionesSeleccionadas = new List<InscripcionItemDTO>
+        var CompeticionInexistente = CrearDTO(
+            "jose.garcia@uclm.es",
+            new List<InscripcionItemDTO>
             {
                 new InscripcionItemDTO { IdCompeticion = 999, ProblemasFisicos = "Ninguno" }
             }
-        };
+        );
 
         // Caso 4: se selecciona una competición sin plazas disponibles.
-        var CompeticionSinPlazas = new CrearInscripcionDTO
-        {
-            NombreUsuarioCliente = "jose.garcia@uclm.es",
-            MetodoPago = MetodoPago.Bizum,
-            CompeticionesSeleccionadas = new List<InscripcionItemDTO>
+        var CompeticionSinPlazas = CrearDTO(
+            "jose.garcia@uclm.es",
+            new List<InscripcionItemDTO>
             {
                 new InscripcionItemDTO { IdCompeticion = 2, ProblemasFisicos = "Ninguno" }
             }
-        };
+        );
+
         // Caso 5: no se envía la lista de competiciones.
-        var CompeticionesNull = new CrearInscripcionDTO
-        {
-            NombreUsuarioCliente = "jose.garcia@uclm.es",
-            MetodoPago = MetodoPago.Bizum,
-            CompeticionesSeleccionadas = null
-        };
+        var CompeticionesNull = CrearDTO(
+            "jose.garcia@uclm.es",
+            null
+        );
+        // Caso 6: se indica un método de pago no válido.
+        var MetodoPagoInvalido = CrearDTO(
+            "jose.garcia@uclm.es",
+            new List<InscripcionItemDTO>
+            {
+        new InscripcionItemDTO { IdCompeticion = 1 }
+            }
+        );
+        MetodoPagoInvalido.MetodoPago = (MetodoPago)99;
+
+        // Caso 7: no se introducen los datos necesarios para realizar el pago.
+        var DatosPagoVacios = CrearDTO(
+            "jose.garcia@uclm.es",
+            new List<InscripcionItemDTO>
+            {
+        new InscripcionItemDTO { IdCompeticion = 1 }
+            }
+        );
+        DatosPagoVacios.DatosPago = "";
+
+        // Caso 8: los datos personales no coinciden con el perfil del cliente.
+        var DatosPersonalesIncorrectos = CrearDTO(
+            "jose.garcia@uclm.es",
+            new List<InscripcionItemDTO>
+            {
+        new InscripcionItemDTO { IdCompeticion = 1 }
+            }
+        );
+        DatosPersonalesIncorrectos.Nombre = "Pedro";
+
         var TodasLasInscripciones = new List<object[]>
-        {
-            new object[] { SinCompeticiones, "Debe seleccionar al menos una competición." },
-            new object[] { CompeticionDuplicada, "No se puede seleccionar una misma competición varias veces." },
-            new object[] { CompeticionInexistente, "Una o varias competiciones no existen." },
-            new object[] { CompeticionSinPlazas, "No quedan plazas disponibles para la competición Torneo de Voley." },
-            new object[] { CompeticionesNull, "Debe seleccionar al menos una competición." }
-        };
+{
+    new object[] { SinCompeticiones, "Debe seleccionar al menos una competición." },
+    new object[] { CompeticionDuplicada, "No se puede seleccionar una misma competición varias veces." },
+    new object[] { CompeticionInexistente, "Una o varias competiciones no existen." },
+    new object[] { CompeticionSinPlazas, "No quedan plazas disponibles para la competición Torneo de Voley." },
+    new object[] { CompeticionesNull, "Debe seleccionar al menos una competición." },
+    new object[] { MetodoPagoInvalido, "Debe seleccionar un método de pago válido." },
+    new object[] { DatosPagoVacios, "Debe introducir los datos necesarios para realizar el pago." },
+    new object[] { DatosPersonalesIncorrectos, "Los datos personales no coinciden con el perfil del cliente." }
+};
 
         return TodasLasInscripciones;
     }
@@ -137,11 +180,9 @@ public class CrearInscripcion_test : AppForSEII4SqliteUT
     public async Task CrearInscripcion_ClienteNoExiste_test()
     {
         // Arrange
-        var crearInscripcionDTO = new CrearInscripcionDTO
-        {
-            NombreUsuarioCliente = "usuario.inexistente@uclm.es",
-            MetodoPago = MetodoPago.Bizum,
-            CompeticionesSeleccionadas = new List<InscripcionItemDTO>
+        var crearInscripcionDTO = CrearDTO(
+            "usuario.inexistente@uclm.es",
+            new List<InscripcionItemDTO>
             {
                 new InscripcionItemDTO
                 {
@@ -149,7 +190,7 @@ public class CrearInscripcion_test : AppForSEII4SqliteUT
                     ProblemasFisicos = "Ninguno"
                 }
             }
-        };
+        );
 
         var mock = new Mock<ILogger<InscripcionesController>>();
         ILogger<InscripcionesController> logger = mock.Object;
@@ -168,11 +209,9 @@ public class CrearInscripcion_test : AppForSEII4SqliteUT
     public async Task CrearInscripcion_InscripcionCorrecta_test()
     {
         // Arrange
-        var crearInscripcionDTO = new CrearInscripcionDTO
-        {
-            NombreUsuarioCliente = "jose.garcia@uclm.es",
-            MetodoPago = MetodoPago.Bizum,
-            CompeticionesSeleccionadas = new List<InscripcionItemDTO>
+        var crearInscripcionDTO = CrearDTO(
+            "jose.garcia@uclm.es",
+            new List<InscripcionItemDTO>
             {
                 new InscripcionItemDTO
                 {
@@ -180,7 +219,7 @@ public class CrearInscripcion_test : AppForSEII4SqliteUT
                     ProblemasFisicos = "Ninguno"
                 }
             }
-        };
+        );
 
         var mock = new Mock<ILogger<InscripcionesController>>();
         ILogger<InscripcionesController> logger = mock.Object;
@@ -192,18 +231,21 @@ public class CrearInscripcion_test : AppForSEII4SqliteUT
         // Assert
         var createdResult = Assert.IsType<CreatedAtActionResult>(result);
 
-        Assert.Equal(nameof(InscripcionesController.GetInscripcion), createdResult.ActionName);
+        Assert.Equal(
+            nameof(InscripcionesController.GetInscripcion),
+            createdResult.ActionName
+        );
 
         var inscripcionDetail = Assert.IsType<InscripcionDetailDTO>(createdResult.Value);
 
-        // Creamos la competición esperada con sus seis propiedades.
+        // Creamos la competición esperada.
         var competicionesEsperadas = new List<InscripcionItemDTO>
         {
             new InscripcionItemDTO(
                 1,
                 "Torneo de Voley",
                 "Albacete",
-                _context.Competiciones.First().Fecha,
+                _context.Competiciones.First(c => c.Id == 1).Fecha,
                 15m,
                 "Ninguno"
             )
@@ -223,5 +265,19 @@ public class CrearInscripcion_test : AppForSEII4SqliteUT
         );
 
         Assert.Equal(inscripcionEsperada, inscripcionDetail);
+
+        // Comprobamos que los datos de pago también se han guardado.
+        // Comprobamos que los datos de pago se han guardado.
+        var inscripcionGuardada = _context.Inscripciones.First();
+
+        Assert.Equal("123456789", inscripcionGuardada.DatosPago);
+
+        // Comprobamos que se ha guardado la competición asociada.
+        Assert.Single(inscripcionGuardada.CompeticionInscripciones);
+
+        var relacionGuardada = inscripcionGuardada.CompeticionInscripciones.First();
+
+        Assert.Equal(1, relacionGuardada.CompeticionId);
+        Assert.Equal("Ninguno", relacionGuardada.ProblemasFisicos);
     }
 }
