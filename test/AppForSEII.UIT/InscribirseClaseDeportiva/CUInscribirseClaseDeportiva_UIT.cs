@@ -559,14 +559,15 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
             Assert.True(
                 crearInscripcion_PO.ComprobarPrecioTotal("22,50 €"));
         }
+        //UC4_18 a UC4_22
         //flujo básico: comprobamos que podemos guardar una inscripción
         //utilizando los distintos métodos de pago
         [Theory]
-        [InlineData("Bizum")]
-        [InlineData("Efectivo")]
-        [InlineData("Tarjeta")]
-        [InlineData("Transferencia")]
-        [InlineData("Metalico")]
+        [InlineData("Bizum")]//UC4_18
+        [InlineData("Efectivo")]//UC4_19
+        [InlineData("Tarjeta")]//UC4_20
+        [InlineData("Transferencia")]//UC4_21
+        [InlineData("Metalico")]//UC4_22
         [Trait("LevelTesting", "Functional Testing")]
         public void UC4_FB_GuardarInscripcionCreate(string metodoPago)
         {
@@ -791,13 +792,13 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
                     clasesEsperadas),
                 "Las clases inscritas no son correctas.");
         }
-
+        //UC4_26, UC4_27 y UC4_28
         //comprobamos los mensajes de error al consultar
         //inscripciones con identificadores inválidos o inexistentes
         [Theory]
-        [InlineData(0, "El identificador de la inscripción no es válido.")]
-        [InlineData(-1, "El identificador de la inscripción no es válido.")]
-        [InlineData(99999, "No existe la inscripción o no tienes autorización para consultarla.")]
+        [InlineData(0, "El identificador de la inscripción no es válido.")]//UC4_26
+        [InlineData(-1, "El identificador de la inscripción no es válido.")]//UC4_27
+        [InlineData(99999, "No existe la inscripción o no tienes autorización para consultarla.")]//UC4_28
         [Trait("LevelTesting", "Functional Testing")]
         public void UC4_Details_IdentificadorIncorrecto(
             int id, string errorEsperado)
