@@ -18,12 +18,7 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
         private void Precondicion_Login()
         {   //obtenemos la contraseña mediante una variable de entorno
             //para evitar almacenarla directamente en el codigo
-            var password = Environment.GetEnvironmentVariable(
-                "CU4_TEST_PASSWORD")
-                ?? throw new InvalidOperationException(
-                    "Falta configurar la contraseña de prueba.");
-
-            Perform_login("peter@uclm.es", password);
+           Perform_login("peter@uclm.es", "OtherPass12$");
         }
 
         //hacemos los pasos iniciales comunes a las pruebas del select
@@ -388,12 +383,8 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
         public void UC4_Precondicion_UsuarioNoCliente()
         {
             //arrange: iniciamos sesión como administrador
-            var password = Environment.GetEnvironmentVariable(
-                "CU4_ADMIN_TEST_PASSWORD")
-                ?? throw new InvalidOperationException(
-                    "Falta configurar la contraseña del administrador.");
-            //iniciamos sesion con un usuario que no tiene el rol customer
-            Perform_login("elena@uclm.es", password);
+           // iniciamos sesion como administrador
+            Perform_login("elena@uclm.es", "Password1234%");
 
             var wait = new WebDriverWait(
                 _driver, TimeSpan.FromSeconds(30));
