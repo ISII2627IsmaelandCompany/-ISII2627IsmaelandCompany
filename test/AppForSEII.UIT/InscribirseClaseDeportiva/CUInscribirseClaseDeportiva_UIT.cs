@@ -66,7 +66,7 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
             listarClases_PO.WaitForBeingVisible(
                 By.Id("tipoDeporte"));
         }
-        //Flujo básico: comprobamos el listado inicial de clases disponibles
+        //UC4_32 Flujo básico: comprobamos el listado inicial de clases disponibles
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void UC4_FB_ListadoInicial()
@@ -122,11 +122,12 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
                 listarClases_PO.ComprobarListaClases(clasesEsperadas));
         }
 
+        //UC4_1, UC4_2 y UC4_3
         //FA1: comprobamos los filtros por deporte, monitor y la combinacion de ambos
         [Theory]
-        [InlineData("Tenis", "", "Clase de tenis", "Tenis", "Miguel")]
-        [InlineData("", "Laura", "Entrenamiento de futbol", "Futbol", "Laura")]
-        [InlineData("Tenis", "Miguel", "Clase de tenis", "Tenis", "Miguel")]
+        [InlineData("Tenis", "", "Clase de tenis", "Tenis", "Miguel")]//UC4_1
+        [InlineData("", "Laura", "Entrenamiento de futbol", "Futbol", "Laura")]//UC4_2
+        [InlineData("Tenis", "Miguel", "Clase de tenis", "Tenis", "Miguel")]//UC4_3
         [Trait("LevelTesting", "Functional Testing")]
         public void UC4_FA1_FiltrarClases(
                     string filtroDeporte,
@@ -151,7 +152,7 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
             Assert.True(
                 listarClases_PO.ComprobarListaClases(clasesEsperadas));
         }
-        //FA1:comprobamos el filtro por fecha
+        //UC4_4 FA1:comprobamos el filtro por fecha
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void UC4_FA1_FiltrarPorFecha()
@@ -172,7 +173,7 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
             Assert.True(
                 listarClases_PO.ComprobarListaClases(clasesEsperadas));
         }
-        //FA1:comprobamos una busqueda sin clases que cumplan los filtros
+        //UC4_5 FA1:comprobamos una busqueda sin clases que cumplan los filtros
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void UC4_FA1_FiltrarSinResultados()
@@ -188,7 +189,7 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
                 "No hay clases deportivas con esos criterios.",
                 listarClases_PO.ObtenerMensajeError());
         }
-        //flujo basico: comprobamos que podemos añadir una clase al carrito
+        //UC4_6 flujo basico: comprobamos que podemos añadir una clase al carrito
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void UC4_FB_AgregarClase()
@@ -213,11 +214,13 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
             Assert.True(
                 listarClases_PO.ComprobarPrecioTotal("12,50 €"));
         }
+
+        //UC4_7 y UC4_8
         //flujo  basico comprobamos que la actualizacion del subtotal
         //al reservar dos o tres plazas
         [Theory]
-        [InlineData(2, "25,00 €")]
-        [InlineData(3, "37,50 €")]
+        [InlineData(2, "25,00 €")]//UC4_7
+        [InlineData(3, "37,50 €")]//UC4_8
         [Trait("LevelTesting", "Functional Testing")]
         public void UC4_FB_ModificarPlazas(
             int plazas, string subtotalEsperado)
@@ -238,7 +241,7 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
             Assert.True(
                 listarClases_PO.ComprobarPrecioTotal(subtotalEsperado));
         }
-
+        //UC4_33
         //Flujo básico: comprobamos que solo se pueden reservar
         //tres plazas como máximo por clase deportiva
         [Fact]
@@ -259,7 +262,7 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
                 listarClases_PO.ComprobarOpcionesPlazas("Clase de tenis", 3));
         }
 
-
+        //UC4_9
         //FA2: comprobamos que podemos eliminar una clase del carrito
         //y que se actualiza el precio  total
         [Fact]
@@ -292,7 +295,7 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
             Assert.True(
                 listarClases_PO.ComprobarCarrito(clasesEsperadas));
         }
-        //FA3: comprobamos que no se puede continuar con el carrito
+        //UC4_10 FA3: comprobamos que no se puede continuar con el carrito
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void UC4_FA3_CarritoVacio()
@@ -325,6 +328,8 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
             Assert.True(wait.Until(driver =>
                 listarClases_PO.ComprobarInscribirseDeshabilitado()));
         }
+
+        //UC4_11 
         //FA0: comprobamos el comportamiento cuando no existen
         //clases deportivas con plazas disponibles
         [Fact]
@@ -353,6 +358,8 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
             //los datos mediante el script
             //dbo.ClasesDeportivas.PlazasDisponiblesRestaurar.sql
         }
+
+        //UC4_12
         //precondicion:comprobamos que un usuario no autenticado 
         //no puede acceder al select
         [Fact]
@@ -372,6 +379,8 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
             Assert.True(wait.Until(driver =>
                 new Uri(driver.Url).AbsolutePath == "/Account/Login"));
         }
+
+        //UC4_13
         //precondición: comprobamos que un usuario autenticado
         //sin el rol Customer no puede acceder al Select
         [Fact]
