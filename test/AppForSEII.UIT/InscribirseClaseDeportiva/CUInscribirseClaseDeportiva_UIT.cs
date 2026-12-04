@@ -1,4 +1,4 @@
-using AppForSEII.UIT.Shared;
+﻿using AppForSEII.UIT.Shared;
 
 namespace AppForSEII.UIT.InscribirseClaseDeportiva
 {   //clase que contienen las pruebas funcionales del  CU4
@@ -569,5 +569,179 @@ public void UC4_Precondicion_CreateUsuarioNoCliente()
     Assert.Contains("Access denied",
         _driver.FindElement(By.TagName("body")).Text);
 }
+
+        //pruebas details
+        //flujo básico: comprobamos los detalles de una inscripción existente
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC4_FB_DetallesInscripcion()
+        {
+            //arrange: creamos el page object del Details
+            var detallesInscripcion_PO =
+                new DetallesInscripcion_PO(_driver, _output);
+
+            //definimos las clases esperadas siguiendo de la inscripcion con id 1
+            //el orden de las columnas de la tabla
+            var clasesEsperadas = new List<string[]>
+    {
+        new string[]
+        {
+            "Entrenamiento de baloncesto",
+            "Baloncesto",
+            "05/10/2026 18:00",
+            "2",
+            "16,00 €",
+            "Sin observaciones"
+        },
+        new string[]
+        {
+            "Entrenamiento de futbol",
+            "Futbol",
+            "06/10/2026 19:00",
+            "1",
+            "10,00 €",
+            "Sin observaciones"
+        }
+    };
+
+            //act: iniciamos sesión como cliente
+            Precondicion_Login();
+
+            //establecemos una espera maxima de 30 segundos
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+            //permitimos que selenium vuelva a localizar los elementos
+            //mientras blazor actualiza la interfaz
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+            //esperamos a que se complete la autenticacion del cliente
+            wait.Until(driver =>
+                driver.FindElement(By.LinkText("peter@uclm.es")).Displayed);
+
+            //accedemos a los detalles de la inscripción existente  (del cliente autenticado)
+            _driver.Navigate().GoToUrl(
+                _URI + "inscripciones/clases/detalles?id=1");
+
+            //assert: comprobamos los datos personales y generales, plazas y precio  total
+            Assert.True(
+                detallesInscripcion_PO.ComprobarDetallesInscripcion(
+                    "Peter",
+                    "Jackson",
+                    "00000001R",
+                    "peter@uclm.es",
+                    "600000003",
+                    1,
+                    new DateTime(2026, 10, 20),
+                    "Tarjeta",
+                    3,
+                    "26,00 €"),
+                "Los detalles de la inscripción no son correctos.");
+
+            //comprobamos las clases asociadas a la inscripción  coinciden con las esperados
+            Assert.True(
+                detallesInscripcion_PO.ComprobarClasesInscritas(
+                    clasesEsperadas),
+                "Las clases inscritas no son correctas.");
+        }
+
+        //comprobamos los mensajes de error al consultar
+        //inscripciones con identificadores inválidos o inexistentes
+        [Theory]
+        [InlineData(0, "El identificador de la inscripción no es válido.")]
+        [InlineData(-1, "El identificador de la inscripción no es válido.")]
+        [InlineData(99999, "No existe la inscripción o no tienes autorización para consultarla.")]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC4_Details_IdentificadorIncorrecto(
+            int id, string errorEsperado)
+        {
+            //arrange: creamos el page object del details
+            //cada inlina proporciona identificador y su error esperado
+            var detallesInscripcion_PO =
+                new DetallesInscripcion_PO(_driver, _output);
+
+            //act: iniciamos sesión como cliente
+            Precondicion_Login();
+
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+            //permitimos reintentar la busqueda de elementos durante la actualizacion de la  interfaz
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            //esperamos a que se complete la autenticación
+            wait.Until(driver =>
+                driver.FindElement(By.LinkText("peter@uclm.es")).Displayed);
+
+            //intentamos consultar la inscripción
+            //id proporcionado por cada caso de prueba
+            _driver.Navigate().GoToUrl(
+                _URI + $"inscripciones/clases/detalles?id={id}");
+
+            //assert: comprobamos el mensaje de error coincide con el mensaje de error esperado
+            Assert.Equal(
+                errorEsperado,
+                detallesInscripcion_PO.ObtenerMensajeError());
+        }
+        //precondición: un usuario no autenticado no puede
+        //consultar los detalles de una inscripción
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC4_Precondicion_DetailsUsuarioNoAutenticado()
+        {
+            //arrange: no iniciamos sesión
+
+            //act: intentamos acceder directamente al Details
+            //mediante la url de  una inscripcion existente
+            _driver.Navigate().GoToUrl(
+                _URI + "inscripciones/clases/detalles?id=1");
+            //esperamos un maximo de 30 segundosa la redireccion
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            //assert: comprobamos que nos redirige al login
+            Assert.True(wait.Until(driver =>
+                new Uri(driver.Url).AbsolutePath == "/Account/Login"));
+        }
+        //precondición: un usuario sin el rol Customer
+        //no puede consultar los detalles de una inscripción
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC4_Precondicion_DetailsUsuarioNoCliente()
+        {
+            //arrange: iniciamos sesión como administrador  (obtenemos contraseña mediante una variable de entorno)
+            var password = Environment.GetEnvironmentVariable(
+                "CU4_ADMIN_TEST_PASSWORD")
+                ?? throw new InvalidOperationException(
+                    "Falta configurar la contraseña del administrador.");
+            //iniciamos sesion con un  usuario sin el rol customer
+            Perform_login("elena@uclm.es", password);
+
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+            //permitimos que Selenium vuelva a localizar los elementos
+            //mientras Blazor actualiza la interfaz
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            //esperamos a que se complete la autenticación
+            wait.Until(driver =>
+                driver.FindElement(By.LinkText("elena@uclm.es")).Displayed);
+
+            //act: intentamos acceder directamente al Details
+            _driver.Navigate().GoToUrl(
+                _URI + "inscripciones/clases/detalles?id=1");
+
+            //assert: comprobamos que se deniega el acceso
+            Assert.True(wait.Until(driver =>
+                new Uri(driver.Url).AbsolutePath.Equals(
+                    "/Account/AccessDenied",
+                    StringComparison.OrdinalIgnoreCase)));
+            //Comprobamos también el mensaje mostrado al usuario
+            Assert.Contains("Access denied",
+                _driver.FindElement(By.TagName("body")).Text);
+        }
     }
 }
