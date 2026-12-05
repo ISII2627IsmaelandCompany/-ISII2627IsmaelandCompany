@@ -261,37 +261,59 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
         }
 
         //UC4_9
-        //FA2: comprobamos que podemos eliminar una clase del carrito
-        //y que se actualiza el precio  total
+        //FA2: modificamos las clases desde Create y comprobamos
+        //que se actualiza el carrito y el precio total
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void UC4_FA2_EliminarClase()
         {
-            //arrange_añadimos dos clases al carrito
+            //arrange: añadimos dos clases al carrito
             PasosIniciales();
 
             listarClases_PO.FiltrarClases("", "");
 
             listarClases_PO.AgregarClase("Entrenamiento de futbol");
             listarClases_PO.AgregarClase("Clase de tenis");
-            //comprobamos el precio total antes de eliminar la clase
+
             Assert.True(
                 listarClases_PO.ComprobarPrecioTotal("22,50 €"));
-            //definimos  las clases que deben permanecer en el carrito
+
             var clasesEsperadas = new List<string[]>
     {
         new string[] { "Entrenamiento de futbol" }
     };
 
-            //act:  eliminamos la clase de tenis
+            //act: accedemos al Create y pulsamos modificar clases
+            listarClases_PO.PulsarInscribirse();
+
+            crearInscripcion_PO.WaitForBeingVisible(By.Id("nombre"));
+
+            crearInscripcion_PO.PulsarModificarClases();
+
+            listarClases_PO.WaitForBeingVisible(By.Id("tablaCarrito"));
+
+            //eliminamos la clase de tenis
             listarClases_PO.EliminarClase("Clase de tenis");
 
-            //assert:comprobamos que se actualiza el precio total
+            //assert: comprobamos el carrito y el precio actualizado
             Assert.True(
                 listarClases_PO.ComprobarPrecioTotal("10,00 €"));
-            //comprobamos que solamente permanece la clase de futbol
+
             Assert.True(
                 listarClases_PO.ComprobarCarrito(clasesEsperadas));
+
+            //volvemos al Create
+            listarClases_PO.PulsarInscribirse();
+
+            crearInscripcion_PO.WaitForBeingVisible(By.Id("nombre"));
+
+            //comprobamos que se mantienen los cambios en el Create
+            Assert.True(
+                crearInscripcion_PO.ComprobarClasesSeleccionadas(
+                    clasesEsperadas));
+
+            Assert.True(
+                crearInscripcion_PO.ComprobarPrecioTotal("10,00 €"));
         }
         //UC4_10 FA3: comprobamos que no se puede continuar con el carrito
         [Fact]
