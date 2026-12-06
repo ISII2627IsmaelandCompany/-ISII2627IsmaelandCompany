@@ -24,11 +24,6 @@
     <PackageReference Include="NuGet.Protocol" Version="7.9.0" />
   </ItemGroup>
 
-  <!-- lo he tenido que quitar para poder hacer la pr porque sin esto da error y no puedo aplicar los cambios -->
-  <ItemGroup>
-    <Compile Remove="InscripcionCompeticionStateContainer.cs" />
-    <Content Remove="Components\Pages\InscribirseCompeticion\**" />
-    <None Include="Components\Pages\InscribirseCompeticion\**" />
-  </ItemGroup>
+
 
 </Project>

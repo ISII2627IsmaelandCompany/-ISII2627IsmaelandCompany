@@ -1,19 +1,23 @@
+
 using AppForSEII.Web.API;
 using System.Linq;
 
 namespace AppForSEII.Web
 {
-    // Clase que almacena y gestiona el estado de la inscripción a competiciones
+    // Clase que almacena y gestiona el estado de la inscripción a competiciones.
     public class InscripcionCompeticionStateContainer
-    {   // Inscripción que estamos preparando
+    {
+        // Inscripción que estamos preparando.
         public CrearInscripcionDTO Inscripcion { get; set; } = new CrearInscripcionDTO
         {
-            CompeticionesSeleccionadas = new List<CompeticionSeleccionadaDTO>()
+            CompeticionesSeleccionadas = new List<InscripcionItemDTO>()
         };
-        // Diccionario que relaciona el ID de cada competición con sus datos originales
+
+        // Diccionario que relaciona el ID de cada competición con sus datos originales.
         private Dictionary<int, CompeticionForInscripcionDTO> competicionesSeleccionadas =
             new Dictionary<int, CompeticionForInscripcionDTO>();
-        // Permite consultar las competiciones seleccionadas sin modificarlas directamente
+
+        // Permite consultar las competiciones seleccionadas sin modificarlas directamente.
         public IReadOnlyDictionary<int, CompeticionForInscripcionDTO> CompeticionesSeleccionadas
         {
             get
@@ -21,7 +25,8 @@ namespace AppForSEII.Web
                 return competicionesSeleccionadas;
             }
         }
-        // Propiedad que devuelve el precio total de las competiciones seleccionadas
+
+        // Propiedad que devuelve el precio total de las competiciones seleccionadas.
         public double PrecioTotal
         {
             get
@@ -29,8 +34,12 @@ namespace AppForSEII.Web
                 return competicionesSeleccionadas.Values.Sum(c => c.Precio);
             }
         }
-        public event Action? OnChange;// Evento al que se suscriben los componentes para recibir avisos de cambios
-        private void NotifyStateChanged() => OnChange?.Invoke();// Método privado que notifica que el estado de la inscripción ha cambiado
+
+        // Evento al que se suscriben los componentes para recibir avisos de cambios.
+        public event Action? OnChange;
+
+        // Método que notifica a los componentes que el estado ha cambiado.
+        private void NotifyStateChanged() => OnChange?.Invoke();
 
         public void AddCompeticionToInscripcion(CompeticionForInscripcionDTO competicion)
         {
@@ -43,7 +52,7 @@ namespace AppForSEII.Web
 
             // Añadir el DTO que necesita la API.
             Inscripcion.CompeticionesSeleccionadas.Add(
-                new CompeticionSeleccionadaDTO
+                new InscripcionItemDTO
                 {
                     IdCompeticion = competicion.Id,
                     ProblemasFisicos = null
@@ -52,25 +61,31 @@ namespace AppForSEII.Web
             // Guardar los datos completos para mostrar la competición y calcular el precio.
             competicionesSeleccionadas.Add(competicion.Id, competicion);
 
-            NotifyStateChanged();// Notificar a los componentes suscritos que el estado ha cambiado.
+            // Notificar a los componentes suscritos que el estado ha cambiado.
+            NotifyStateChanged();
         }
 
-        public void RemoveCompeticionFromInscripcion(int idCompeticion)// Método que elimina una competición de la inscripción
+        // Método que elimina una competición de la inscripción.
+        public void RemoveCompeticionFromInscripcion(int idCompeticion)
         {
             var competicion = Inscripcion.CompeticionesSeleccionadas.FirstOrDefault(
                 c => c.IdCompeticion == idCompeticion);
 
-            if (competicion != null)// Si la competición existe en la inscripción, la eliminamos
+            // Si la competición existe en la inscripción, la eliminamos.
+            if (competicion != null)
             {
-                Inscripcion.CompeticionesSeleccionadas.Remove(competicion);// Eliminamos la competición de la lista de competiciones seleccionadas
-                competicionesSeleccionadas.Remove(idCompeticion);// Eliminamos también los datos completos de la competición del diccionario
+                Inscripcion.CompeticionesSeleccionadas.Remove(competicion);
+
+                // Eliminamos también los datos completos del diccionario.
+                competicionesSeleccionadas.Remove(idCompeticion);
 
                 NotifyStateChanged();
             }
         }
 
-        public void VaciarCarrito()//
-        {// Método que vacía la inscripción, eliminando todas las competiciones seleccionadas
+        // Método que vacía el carrito.
+        public void VaciarCarrito()
+        {
             if (Inscripcion.CompeticionesSeleccionadas.Count > 0)
             {
                 Inscripcion.CompeticionesSeleccionadas.Clear();
@@ -80,11 +95,12 @@ namespace AppForSEII.Web
             }
         }
 
-        public void InscripcionProcesada()// Método que se llama cuando la inscripción ha sido procesada con éxito
+        // Método que se llama cuando la inscripción se ha procesado correctamente.
+        public void InscripcionProcesada()
         {
             Inscripcion = new CrearInscripcionDTO
             {
-                CompeticionesSeleccionadas = new List<CompeticionSeleccionadaDTO>()
+                CompeticionesSeleccionadas = new List<InscripcionItemDTO>()
             };
 
             competicionesSeleccionadas.Clear();

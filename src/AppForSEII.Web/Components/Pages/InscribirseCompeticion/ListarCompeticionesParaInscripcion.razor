@@ -17,7 +17,9 @@
 
 @* 3. Filters *@
 <div class="mb-3">
-    <input class="form-control mb-2" placeholder="Nombre de la competición" @bind="nombre" />
+    <input class="form-control mb-2" placeholder="Lugar de celebración" @bind="lugar" />
+
+    <input class="form-control mb-2" placeholder="Tipo de deporte" @bind="tipoDeporte" />
 
     <button class="btn btn-primary" @onclick="BuscarCompeticiones">
         Buscar
@@ -97,8 +99,7 @@ else
             <div class="mb-2">
                 <span>@competicion.Nombre - @competicion.Precio €</span>
 
-                <button id="eliminarCompeticion_@competicion.Id"
-                        class="btn btn-outline-danger btn-sm"
+                <button id="eliminarCompeticion_@competicion.Id" class="btn btn-outline-danger btn-sm"
                         @onclick="@(() => BorrarCompeticion(competicion.Id))">
                     Eliminar
                 </button>
@@ -119,7 +120,8 @@ else
 
 @* 6. C# logic *@
 @code {
-    private string nombre = "";
+    private string lugar = "";
+    private string tipoDeporte = "";
 
     private ICollection<CompeticionForInscripcionDTO> competiciones { get; set; } =
         new List<CompeticionForInscripcionDTO>();
@@ -135,10 +137,8 @@ else
         try
         {
             competiciones = await apiservice.GetCompeticionesForInscripcionAsync(
-            string.IsNullOrWhiteSpace(nombre) ? null! : nombre.Trim(),
-            null!,
-            null,
-            null);
+                string.IsNullOrWhiteSpace(lugar) ? null! : lugar.Trim(),
+                string.IsNullOrWhiteSpace(tipoDeporte) ? null! : tipoDeporte.Trim());
         }
         catch (ApiException ex) when (ex.StatusCode == 400)
         {
