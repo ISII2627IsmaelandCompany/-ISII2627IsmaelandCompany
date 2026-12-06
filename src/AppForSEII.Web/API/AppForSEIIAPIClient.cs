@@ -25,7 +25,138 @@ namespace AppForSEII.Web.API
     using System = global::System;
 
     [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class Client 
+    public partial interface IAppForSEIIAPIClient
+    {
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<MaterialAlquiladoDetailDTOs> GetAlquilerAsync(int? id);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<MaterialAlquiladoDetailDTOs> GetAlquilerAsync(int? id, System.Threading.CancellationToken cancellationToken);
+
+        /// <returns>Created</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<MaterialAlquiladoDetailDTOs> CreateAlquilerAsync(MaterialAlquiladoForCreateDTO body);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>Created</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<MaterialAlquiladoDetailDTOs> CreateAlquilerAsync(MaterialAlquiladoForCreateDTO body, System.Threading.CancellationToken cancellationToken);
+
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<ApplicationUserDTO>> IndexAsync();
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<ApplicationUserDTO>> IndexAsync(System.Threading.CancellationToken cancellationToken);
+
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<ApplicationUserDTO> DetailsAsync(string id);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<ApplicationUserDTO> DetailsAsync(string id, System.Threading.CancellationToken cancellationToken);
+
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<ClaseDeportivaForInscripcionDTO>> GetClasesDeportivasForInscripcionAsync(string tipoDeporte, string monitor, System.DateTimeOffset? fecha);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<ClaseDeportivaForInscripcionDTO>> GetClasesDeportivasForInscripcionAsync(string tipoDeporte, string monitor, System.DateTimeOffset? fecha, System.Threading.CancellationToken cancellationToken);
+
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<InscripcionClaseDeportivaDetailDTO> GetInscripcionAsync(int? id);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<InscripcionClaseDeportivaDetailDTO> GetInscripcionAsync(int? id, System.Threading.CancellationToken cancellationToken);
+
+        /// <returns>Created</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<InscripcionClaseDeportivaDetailDTO> CreateInscripcionAsync(InscripcionClaseDeportivaForCreateDTO body);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>Created</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<InscripcionClaseDeportivaDetailDTO> CreateInscripcionAsync(InscripcionClaseDeportivaForCreateDTO body, System.Threading.CancellationToken cancellationToken);
+
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<CompeticionForInscripcionDTO>> GetCompeticionesForInscripcionAsync(string lugar, string tipoDeporte);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<CompeticionForInscripcionDTO>> GetCompeticionesForInscripcionAsync(string lugar, string tipoDeporte, System.Threading.CancellationToken cancellationToken);
+
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<InscripcionDetailDTO> GetInscripcion2Async(int? id);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<InscripcionDetailDTO> GetInscripcion2Async(int? id, System.Threading.CancellationToken cancellationToken);
+
+        /// <returns>Created</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<InscripcionDetailDTO> CrearInscripcionAsync(CrearInscripcionDTO body);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>Created</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<InscripcionDetailDTO> CrearInscripcionAsync(CrearInscripcionDTO body, System.Threading.CancellationToken cancellationToken);
+
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<MaterialDTO>> GetMaterialesAsync(double? precioMax, string tipoMaterial);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<MaterialDTO>> GetMaterialesAsync(double? precioMax, string tipoMaterial, System.Threading.CancellationToken cancellationToken);
+
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<PistaReservadaDetailDTO> GetPistaReservadaAsync(int? idReserva);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<PistaReservadaDetailDTO> GetPistaReservadaAsync(int? idReserva, System.Threading.CancellationToken cancellationToken);
+
+        /// <returns>Created</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<PistaReservadaDetailDTO> CreatePistaReservadaAsync(PistaReservadaForCreateDTO body);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>Created</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<PistaReservadaDetailDTO> CreatePistaReservadaAsync(PistaReservadaForCreateDTO body, System.Threading.CancellationToken cancellationToken);
+
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<PistaDTO>> GetPistasAsync(string tipoDeporte, System.DateTimeOffset? from, System.DateTimeOffset? to);
+
+        /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
+        /// <returns>OK</returns>
+        /// <exception cref="ApiException">A server side error occurred.</exception>
+        System.Threading.Tasks.Task<System.Collections.Generic.ICollection<PistaDTO>> GetPistasAsync(string tipoDeporte, System.DateTimeOffset? from, System.DateTimeOffset? to, System.Threading.CancellationToken cancellationToken);
+
+    }
+
+    [System.CodeDom.Compiler.GeneratedCode("NSwag", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
+    public partial class AppForSEIIAPIClient : IAppForSEIIAPIClient
     {
         #pragma warning disable 8618
         private string _baseUrl;
@@ -36,7 +167,7 @@ namespace AppForSEII.Web.API
         private Newtonsoft.Json.JsonSerializerSettings _instanceSettings;
 
     #pragma warning disable CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
-        public Client(string baseUrl, System.Net.Http.HttpClient httpClient)
+        public AppForSEIIAPIClient(string baseUrl, System.Net.Http.HttpClient httpClient)
     #pragma warning restore CS8618 // Non-nullable field must contain a non-null value when exiting constructor. Consider declaring as nullable.
         {
             BaseUrl = baseUrl;
@@ -736,15 +867,15 @@ namespace AppForSEII.Web.API
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task<System.Collections.Generic.ICollection<CompeticionForInscripcionDTO>> GetCompeticionesForInscripcionAsync(string nombre, string tipoDeporte, System.DateTimeOffset? fromDate, System.DateTimeOffset? toDate)
+        public virtual System.Threading.Tasks.Task<System.Collections.Generic.ICollection<CompeticionForInscripcionDTO>> GetCompeticionesForInscripcionAsync(string lugar, string tipoDeporte)
         {
-            return GetCompeticionesForInscripcionAsync(nombre, tipoDeporte, fromDate, toDate, System.Threading.CancellationToken.None);
+            return GetCompeticionesForInscripcionAsync(lugar, tipoDeporte, System.Threading.CancellationToken.None);
         }
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<System.Collections.Generic.ICollection<CompeticionForInscripcionDTO>> GetCompeticionesForInscripcionAsync(string nombre, string tipoDeporte, System.DateTimeOffset? fromDate, System.DateTimeOffset? toDate, System.Threading.CancellationToken cancellationToken)
+        public virtual async System.Threading.Tasks.Task<System.Collections.Generic.ICollection<CompeticionForInscripcionDTO>> GetCompeticionesForInscripcionAsync(string lugar, string tipoDeporte, System.Threading.CancellationToken cancellationToken)
         {
             var client_ = _httpClient;
             var disposeClient_ = false;
@@ -760,21 +891,13 @@ namespace AppForSEII.Web.API
                     // Operation Path: "api/Inscripciones/GetCompeticionesForInscripcion"
                     urlBuilder_.Append("api/Inscripciones/GetCompeticionesForInscripcion");
                     urlBuilder_.Append('?');
-                    if (nombre != null)
+                    if (lugar != null)
                     {
-                        urlBuilder_.Append(System.Uri.EscapeDataString("nombre")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(nombre, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                        urlBuilder_.Append(System.Uri.EscapeDataString("lugar")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(lugar, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
                     }
                     if (tipoDeporte != null)
                     {
                         urlBuilder_.Append(System.Uri.EscapeDataString("tipoDeporte")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(tipoDeporte, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
-                    }
-                    if (fromDate != null)
-                    {
-                        urlBuilder_.Append(System.Uri.EscapeDataString("fromDate")).Append('=').Append(System.Uri.EscapeDataString(fromDate.Value.ToString("s", System.Globalization.CultureInfo.InvariantCulture))).Append('&');
-                    }
-                    if (toDate != null)
-                    {
-                        urlBuilder_.Append(System.Uri.EscapeDataString("toDate")).Append('=').Append(System.Uri.EscapeDataString(toDate.Value.ToString("s", System.Globalization.CultureInfo.InvariantCulture))).Append('&');
                     }
                     urlBuilder_.Length--;
 
@@ -1038,15 +1161,15 @@ namespace AppForSEII.Web.API
 
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual System.Threading.Tasks.Task<System.Collections.Generic.ICollection<MaterialDTO>> GetMaterialesAsync(int? idMaterial, string nombre, double? precioMax, int? idTipoMaterial)
+        public virtual System.Threading.Tasks.Task<System.Collections.Generic.ICollection<MaterialDTO>> GetMaterialesAsync(double? precioMax, string tipoMaterial)
         {
-            return GetMaterialesAsync(idMaterial, nombre, precioMax, idTipoMaterial, System.Threading.CancellationToken.None);
+            return GetMaterialesAsync(precioMax, tipoMaterial, System.Threading.CancellationToken.None);
         }
 
         /// <param name="cancellationToken">A cancellation token that can be used by other objects or threads to receive notice of cancellation.</param>
         /// <returns>OK</returns>
         /// <exception cref="ApiException">A server side error occurred.</exception>
-        public virtual async System.Threading.Tasks.Task<System.Collections.Generic.ICollection<MaterialDTO>> GetMaterialesAsync(int? idMaterial, string nombre, double? precioMax, int? idTipoMaterial, System.Threading.CancellationToken cancellationToken)
+        public virtual async System.Threading.Tasks.Task<System.Collections.Generic.ICollection<MaterialDTO>> GetMaterialesAsync(double? precioMax, string tipoMaterial, System.Threading.CancellationToken cancellationToken)
         {
             var client_ = _httpClient;
             var disposeClient_ = false;
@@ -1062,21 +1185,13 @@ namespace AppForSEII.Web.API
                     // Operation Path: "api/Materiales/GetMateriales"
                     urlBuilder_.Append("api/Materiales/GetMateriales");
                     urlBuilder_.Append('?');
-                    if (idMaterial != null)
-                    {
-                        urlBuilder_.Append(System.Uri.EscapeDataString("idMaterial")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(idMaterial, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
-                    }
-                    if (nombre != null)
-                    {
-                        urlBuilder_.Append(System.Uri.EscapeDataString("nombre")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(nombre, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
-                    }
                     if (precioMax != null)
                     {
                         urlBuilder_.Append(System.Uri.EscapeDataString("precioMax")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(precioMax, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
                     }
-                    if (idTipoMaterial != null)
+                    if (tipoMaterial != null)
                     {
-                        urlBuilder_.Append(System.Uri.EscapeDataString("idTipoMaterial")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(idTipoMaterial, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
+                        urlBuilder_.Append(System.Uri.EscapeDataString("tipoMaterial")).Append('=').Append(System.Uri.EscapeDataString(ConvertToString(tipoMaterial, System.Globalization.CultureInfo.InvariantCulture))).Append('&');
                     }
                     urlBuilder_.Length--;
 
@@ -1654,6 +1769,10 @@ namespace AppForSEII.Web.API
         [System.ComponentModel.DataAnnotations.StringLength(100)]
         public string Lugar { get; set; }
 
+        [Newtonsoft.Json.JsonProperty("tipoDeporte", Required = Newtonsoft.Json.Required.Always)]
+        [System.ComponentModel.DataAnnotations.Required]
+        public string TipoDeporte { get; set; }
+
         [Newtonsoft.Json.JsonProperty("fecha", Required = Newtonsoft.Json.Required.Always)]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         [Newtonsoft.Json.JsonConverter(typeof(DateFormatConverter))]
@@ -1670,20 +1789,6 @@ namespace AppForSEII.Web.API
     }
 
     [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
-    public partial class CompeticionSeleccionadaDTO
-    {
-
-        [Newtonsoft.Json.JsonProperty("idCompeticion", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
-        [System.ComponentModel.DataAnnotations.Range(1, 2147483647)]
-        public int IdCompeticion { get; set; }
-
-        [Newtonsoft.Json.JsonProperty("problemasFisicos", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
-        [System.ComponentModel.DataAnnotations.StringLength(200)]
-        public string ProblemasFisicos { get; set; }
-
-    }
-
-    [System.CodeDom.Compiler.GeneratedCode("NJsonSchema", "14.8.0.0 (NJsonSchema v11.6.2.0 (Newtonsoft.Json v13.0.0.0))")]
     public partial class CrearInscripcionDTO
     {
 
@@ -1691,15 +1796,39 @@ namespace AppForSEII.Web.API
         [System.ComponentModel.DataAnnotations.Required]
         public string NombreUsuarioCliente { get; set; }
 
+        [Newtonsoft.Json.JsonProperty("nombre", Required = Newtonsoft.Json.Required.Always)]
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Nombre { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("apellidos", Required = Newtonsoft.Json.Required.Always)]
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Apellidos { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("dni", Required = Newtonsoft.Json.Required.Always)]
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Dni { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("email", Required = Newtonsoft.Json.Required.Always)]
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Email { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("telefono", Required = Newtonsoft.Json.Required.Always)]
+        [System.ComponentModel.DataAnnotations.Required]
+        public string Telefono { get; set; }
+
         [Newtonsoft.Json.JsonProperty("metodoPago", Required = Newtonsoft.Json.Required.Always)]
         [System.ComponentModel.DataAnnotations.Required(AllowEmptyStrings = true)]
         [Newtonsoft.Json.JsonConverter(typeof(Newtonsoft.Json.Converters.StringEnumConverter))]
         public MetodoPago MetodoPago { get; set; }
 
+        [Newtonsoft.Json.JsonProperty("datosPago", Required = Newtonsoft.Json.Required.Always)]
+        [System.ComponentModel.DataAnnotations.Required]
+        public string DatosPago { get; set; }
+
         [Newtonsoft.Json.JsonProperty("competicionesSeleccionadas", Required = Newtonsoft.Json.Required.Always)]
         [System.ComponentModel.DataAnnotations.Required]
         [System.ComponentModel.DataAnnotations.MinLength(1)]
-        public System.Collections.Generic.ICollection<CompeticionSeleccionadaDTO> CompeticionesSeleccionadas { get; set; } = new System.Collections.ObjectModel.Collection<CompeticionSeleccionadaDTO>();
+        public System.Collections.Generic.ICollection<InscripcionItemDTO> CompeticionesSeleccionadas { get; set; } = new System.Collections.ObjectModel.Collection<InscripcionItemDTO>();
 
     }
 
@@ -1843,12 +1972,14 @@ namespace AppForSEII.Web.API
     public partial class InscripcionItemDTO
     {
 
-        [Newtonsoft.Json.JsonProperty("nombre", Required = Newtonsoft.Json.Required.Always)]
-        [System.ComponentModel.DataAnnotations.Required]
+        [Newtonsoft.Json.JsonProperty("idCompeticion", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
+        [System.ComponentModel.DataAnnotations.Range(1, 2147483647)]
+        public int IdCompeticion { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("nombre", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public string Nombre { get; set; }
 
-        [Newtonsoft.Json.JsonProperty("lugar", Required = Newtonsoft.Json.Required.Always)]
-        [System.ComponentModel.DataAnnotations.Required]
+        [Newtonsoft.Json.JsonProperty("lugar", Required = Newtonsoft.Json.Required.Default, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
         public string Lugar { get; set; }
 
         [Newtonsoft.Json.JsonProperty("fecha", Required = Newtonsoft.Json.Required.DisallowNull, NullValueHandling = Newtonsoft.Json.NullValueHandling.Ignore)]
@@ -1995,6 +2126,14 @@ namespace AppForSEII.Web.API
         [Newtonsoft.Json.JsonProperty("nombre", Required = Newtonsoft.Json.Required.Always)]
         [System.ComponentModel.DataAnnotations.Required]
         public string Nombre { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("tipoMaterial", Required = Newtonsoft.Json.Required.Always)]
+        [System.ComponentModel.DataAnnotations.Required]
+        public string TipoMaterial { get; set; }
+
+        [Newtonsoft.Json.JsonProperty("tipoDeporte", Required = Newtonsoft.Json.Required.Always)]
+        [System.ComponentModel.DataAnnotations.Required]
+        public string TipoDeporte { get; set; }
 
         [Newtonsoft.Json.JsonProperty("precio", Required = Newtonsoft.Json.Required.Always)]
         public double Precio { get; set; }

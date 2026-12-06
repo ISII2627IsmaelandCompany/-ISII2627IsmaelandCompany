@@ -1,5 +1,6 @@
 @* ruta para acceder a la pantalla de selección de material para alquilar *@
 @page "/materialalquilado/listarmaterialesparaalquilar"
+@rendermode InteractiveServer
 
 @* importamos el cliente y los DTOs de la API *@
 @using AppForSEII.Web.API
@@ -16,6 +17,8 @@
 @inject AppForSEII.Web.MaterialAlquiladoStateContainer Estado
 @* para poder navegar del Select al Create *@
 @inject NavigationManager Navegacion
+@* para desuscribirnos del evento OnChange del StateContainer *@
+@implements IDisposable
 
 <PageTitle>Alquilar material deportivo</PageTitle>
 
@@ -24,31 +27,31 @@
     <h3>Alquilar material deportivo</h3>
     <p>Selecciona los materiales deportivos que deseas alquilar.</p>
 
-    @* filtros para buscar materiales según los parámetros de GetMateriales *@
-    <div class="mb-3">
+    @* filtros para buscar materiales *@
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <label for="precioMax" class="form-label">Precio máximo (€)</label>
+            <input id="precioMax" type="text" inputmode="decimal"
+                   class="form-control"
+                   placeholder="Ej. 25.00"
+                   @bind="precioMax" />
+        </div>
 
-        <label class="form-label">Nombre del material</label>
-        <input id="nombre" class="form-control"
-               placeholder="Ej. Raqueta"
-               @bind="nombre" />
+        <div class="col-md-4">
+            <label for="tipoMaterial" class="form-label">Tipo de material</label>
+            <input id="tipoMaterial" type="text"
+                   class="form-control"
+                   placeholder="Ej. Balon, Raqueta..."
+                   @bind="tipoMaterial" />
+        </div>
 
-        <label class="form-label mt-2">Precio máximo (€)</label>
-        <input id="precioMax" type="number" step="0.01" min="0"
-               class="form-control"
-               placeholder="Ej. 25.00"
-               @bind="precioMax" />
-
-        <label class="form-label mt-2">Tipo de material (ID)</label>
-        <input id="idTipoMaterial" type="number" min="1"
-               class="form-control"
-               placeholder="Ej. 1"
-               @bind="idTipoMaterial" />
-
-        <button id="buscarMateriales"
-                class="btn btn-primary mt-3"
-                @onclick="BuscarMateriales">
-            Buscar materiales
-        </button>
+        <div class="col-md-4 d-flex align-items-end">
+            <button id="buscarMateriales"
+                    class="btn btn-primary"
+                    @onclick="BuscarMateriales">
+                Buscar materiales
+            </button>
+        </div>
     </div>
 
     @* si existe un mensaje de error lo mostramos *@
@@ -208,15 +211,15 @@
     private ICollection<MaterialDTO> materiales = new List<MaterialDTO>();
 
     // Filtros introducidos por el usuario
-    private string? nombre;
     private double? precioMax;
-    private int? idTipoMaterial;
+    private string? tipoMaterial;
 
     // Variable para mostrar errores en pantalla
     private string? mensajeError;
 
     protected override async Task OnInitializedAsync()
     {
+        Estado.OnChange += StateHasChanged;
         await BuscarMateriales();
     }
 
@@ -224,14 +227,23 @@
     {
         mensajeError = null;
 
+        // Validación en cliente para evitar llamadas innecesarias si el precio es negativo
+        if (precioMax.HasValue && precioMax.Value < 0)
+        {
+            materiales = new List<MaterialDTO>();
+            mensajeError = "El precio máximo no puede ser negativo.";
+            return;
+        }
+
         try
         {
-            // Llamamos al GET pasando null en idMaterial y los filtros del formulario
+            var tipoFiltro = string.IsNullOrWhiteSpace(tipoMaterial)
+                ? null
+                : tipoMaterial.Trim();
+
             materiales = await API.GetMaterialesAsync(
-                null,
-                string.IsNullOrWhiteSpace(nombre) ? null : nombre.Trim(),
                 precioMax,
-                idTipoMaterial);
+                tipoFiltro);
         }
         catch (ApiException ex) when (ex.StatusCode == 400)
         {
@@ -266,5 +278,10 @@
         {
             Navegacion.NavigateTo("/alquileres/material/crear");
         }
+    }
+
+    public void Dispose()
+    {
+        Estado.OnChange -= StateHasChanged;
     }
 }

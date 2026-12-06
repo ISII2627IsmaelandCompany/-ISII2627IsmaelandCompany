@@ -9,8 +9,8 @@
 @inject AppForSEIIAPIClient API
 @* inyectamos el logger para registrar los errores *@
 @inject ILogger<ListarClasesDeportivasParaInscripcion> logger
-@* solo permitimos el acceso a usuarios autenticados *@
-@attribute [Authorize]
+@* solo permitimos el acceso a usuarios autenticados con rol de cliente *@
+@attribute [Authorize(Roles = "Customer")]
 @*el StateContainer para gestionar el carrito y conservar las clases seleccionadas*@
 
 @inject AppForSEII.Web.InscripcionClaseDeportivaStateContainer Estado
