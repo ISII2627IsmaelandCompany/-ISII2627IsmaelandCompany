@@ -1,0 +1,353 @@
+
+@* Ruta para acceder a la pantalla de creación *@
+@page "/incripciones/competiciones/crear"
+
+@* Importamos los DTOs, autenticación y herramientas del formulario *@
+@using AppForSEII.Web.API
+@using AppForSEII.Web.Data
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.Extensions.DependencyInjection
+
+@* Servicios necesarios *@
+@inject AppForSEIIAPIClient API
+@inject InscripcionCompeticionStateContainer Estado
+@inject NavigationManager Navegacion
+@inject AuthenticationStateProvider Auth
+@inject IServiceScopeFactory ScopeFactory
+@inject ILogger<CrearInscripcionCompeticion> logger
+
+@* Solo pueden acceder los clientes *@
+@attribute [Authorize(Roles = "Customer")]
+
+<PageTitle>Crear inscripción</PageTitle>
+
+<div class="container mt-4">
+
+    <h3>Crear inscripción a competiciones</h3>
+
+    @* Mostramos los errores producidos durante la inscripción *@
+    @if (!string.IsNullOrEmpty(mensajeError))
+    {
+        <div class="alert alert-danger" id="mensajeError">
+            @mensajeError
+        </div>
+    }
+
+    @if (cargando)
+    {
+        <p>Cargando datos del cliente...</p>
+    }
+    else if (inscripcion.CompeticionesSeleccionadas.Count == 0)
+    {
+        @* Impedimos crear una inscripción sin competiciones *@
+        <div class="alert alert-warning">
+            No has seleccionado ninguna competición.
+        </div>
+
+        <button class="btn btn-primary"
+                @onclick="ModificarCompeticiones">
+            Volver a seleccionar competiciones
+        </button>
+    }
+    else if (perfil != null)
+    {
+        @* El formulario se valida antes de ejecutar CrearInscripcion *@
+        <EditForm Model="inscripcion"
+                  OnValidSubmit="CrearInscripcion">
+
+            <DataAnnotationsValidator />
+
+            <ValidationSummary class="text-danger"
+                               id="erroresValidacion" />
+
+            @* Datos personales recuperados del perfil del cliente *@
+            <h5 class="mt-4">Datos del cliente</h5>
+
+            <table class="table table-borderless table-sm">
+                <tr>
+                    <th>Nombre</th>
+                    <td id="nombre">@perfil.Name</td>
+                </tr>
+                <tr>
+                    <th>Apellidos</th>
+                    <td id="apellidos">@perfil.Surname</td>
+                </tr>
+                <tr>
+                    <th>DNI</th>
+                    <td id="dni">@perfil.DNI</td>
+                </tr>
+                <tr>
+                    <th>Email</th>
+                    <td id="email">@perfil.Email</td>
+                </tr>
+                <tr>
+                    <th>Teléfono</th>
+                    <td id="telefono">@perfil.PhoneNumber</td>
+                </tr>
+            </table>
+
+            @* Competiciones seleccionadas en el carrito *@
+            <h5 class="mt-4">Competiciones seleccionadas</h5>
+
+            <div class="table-responsive">
+
+                <table class="table table-striped"
+                       id="tablaCompeticionesSeleccionadas">
+
+                    <thead>
+                        <tr>
+                            <th>Nombre</th>
+                            <th>Lugar</th>
+                            <th>Fecha</th>
+                            <th>Precio</th>
+                            <th>Problemas físicos</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var competicion in inscripcion.CompeticionesSeleccionadas)
+                        {
+                            @* Recuperamos los datos originales de la competición *@
+                            Estado.CompeticionesSeleccionadas.TryGetValue(
+                                competicion.IdCompeticion, out var original);
+
+                            <tr id="competicionSeleccionada_@competicion.IdCompeticion">
+                                <td>@original?.Nombre</td>
+                                <td>@original?.Lugar</td>
+                                <td>
+                                    @original?.Fecha.ToString("dd/MM/yyyy")
+                                </td>
+                                <td>
+                                    @original?.Precio.ToString("F2") €
+                                </td>
+                                <td>
+                                    @* Guardamos los problemas físicos de esta competición *@
+                                    <InputText class="form-control"
+                                               id="@($"problemasFisicos_{competicion.IdCompeticion}")"
+                                               @bind-Value="competicion.ProblemasFisicos"
+                                               placeholder="Indica si tienes algún problema físico" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            @* Precio calculado por el StateContainer *@
+            <p>
+                <strong>
+                    Precio total:
+                    <span id="precioTotal">
+                        @Estado.PrecioTotal.ToString("F2") €
+                    </span>
+                </strong>
+            </p>
+
+            @* Volvemos al listado sin perder las competiciones seleccionadas *@
+            <button type="button"
+                    class="btn btn-outline-primary"
+                    id="modificarCompeticiones"
+                    disabled="@guardando"
+                    @onclick="ModificarCompeticiones">
+                Modificar competiciones
+            </button>
+
+            @* Datos del pago *@
+            <h5 class="mt-4">Datos del pago</h5>
+
+            <div class="mb-3">
+                <label for="metodoPago" class="form-label">
+                    Método de pago
+                </label>
+
+                @* Generamos las opciones a partir del enum MetodoPago *@
+                <InputSelect class="form-select"
+                             id="metodoPago"
+                             @bind-Value="inscripcion.MetodoPago">
+
+                    @foreach (var metodo in Enum.GetValues<MetodoPago>())
+                    {
+                        <option value="@metodo">@metodo</option>
+                    }
+
+                </InputSelect>
+            </div>
+
+            <div class="mb-3">
+                <label for="datosPago" class="form-label">
+                    Datos del pago
+                </label>
+
+                @* Guardamos los datos del pago en el DTO *@
+                <InputText class="form-control"
+                           id="datosPago"
+                           @bind-Value="inscripcion.DatosPago"
+                           placeholder="Ej. Tarjeta terminada en 1234" />
+
+                <ValidationMessage For="@(() => inscripcion.DatosPago)" />
+            </div>
+
+            @* Evitamos envíos repetidos o sin competiciones *@
+            <button type="submit"
+                    class="btn btn-primary"
+                    id="guardarInscripcion"
+                    disabled="@(guardando || inscripcion.CompeticionesSeleccionadas.Count == 0)">
+                @(guardando ? "Guardando..." : "Guardar inscripción")
+            </button>
+
+        </EditForm>
+    }
+
+</div>
+
+@code {
+    // Utilizamos la inscripción del StateContainer para conservar los datos.
+    private CrearInscripcionDTO inscripcion => Estado.Inscripcion;
+
+    // Almacenamos los datos personales del cliente.
+    private ApplicationUser? perfil;
+
+    // Controlamos los errores y los estados de carga y guardado.
+    private string? mensajeError;
+    private bool cargando = true;
+    private bool guardando = false;
+
+    // Recuperamos el perfil del usuario al inicializar el componente.
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // Obtenemos la identidad del usuario autenticado.
+            var authState = await Auth.GetAuthenticationStateAsync();
+            var usuario = authState.User;
+
+            // Creamos un ámbito para consultar el UserManager.
+            using var scope = ScopeFactory.CreateScope();
+
+            var userManager = scope.ServiceProvider
+                .GetRequiredService<UserManager<ApplicationUser>>();
+
+            // Recuperamos el perfil del usuario desde la base de datos.
+            perfil = await userManager.GetUserAsync(usuario);
+
+            // Comprobamos que podemos identificar al cliente.
+            if (perfil == null ||
+                string.IsNullOrWhiteSpace(perfil.UserName))
+            {
+                perfil = null;
+                mensajeError = "No se han podido obtener los datos del cliente.";
+                return;
+            }
+
+            // Asociamos los datos personales al DTO de inscripción.
+            inscripcion.NombreUsuarioCliente = perfil.UserName;
+            inscripcion.Nombre = perfil.Name;
+            inscripcion.Apellidos = perfil.Surname;
+            inscripcion.Dni = perfil.DNI;
+            inscripcion.Email = perfil.Email;
+            inscripcion.Telefono = perfil.PhoneNumber;
+        }
+        catch (Exception ex)
+        {
+            // Registramos los errores al recuperar el perfil.
+            logger.LogError(ex, "Error al cargar los datos del cliente.");
+            mensajeError = "No se han podido cargar los datos del cliente.";
+        }
+        finally
+        {
+            // Finalizamos el estado de carga.
+            cargando = false;
+        }
+    }
+
+    // Volvemos al listado conservando las competiciones seleccionadas.
+    private void ModificarCompeticiones()
+    {
+        Navegacion.NavigateTo("/incripciones/competiciones");
+    }
+
+    // Creamos la inscripción mediante el POST de la API.
+    private async Task CrearInscripcion()
+    {
+        // Evitamos realizar otra petición mientras se está guardando.
+        if (guardando)
+            return;
+
+        mensajeError = null;
+
+        // Comprobamos que se ha seleccionado alguna competición.
+        if (inscripcion.CompeticionesSeleccionadas.Count == 0)
+        {
+            mensajeError = "Debes seleccionar al menos una competición.";
+            return;
+        }
+
+        // Comprobamos que se han introducido los datos obligatorios del pago.
+        if (string.IsNullOrWhiteSpace(inscripcion.DatosPago))
+        {
+            mensajeError = "Debes introducir los datos del pago.";
+            return;
+        }
+
+        // Comprobamos que el método de pago es válido.
+        if (!Enum.IsDefined(inscripcion.MetodoPago))
+        {
+            mensajeError = "El método de pago no es válido.";
+            return;
+        }
+
+        // Comprobamos que podemos identificar al cliente.
+        if (perfil == null ||
+            string.IsNullOrWhiteSpace(perfil.UserName))
+        {
+            mensajeError = "No se ha podido identificar al cliente.";
+            return;
+        }
+
+        // Asociamos el nombre de usuario autenticado.
+        inscripcion.NombreUsuarioCliente = perfil.UserName;
+
+        guardando = true;
+
+        try
+        {
+            // Enviamos el DTO al POST de la API.
+            var resultado = await API.CrearInscripcionAsync(inscripcion);
+
+            // Si se crea correctamente, limpiamos el carrito.
+            Estado.InscripcionProcesada();
+
+            // Navegamos a los detalles de la inscripción creada.
+            Navegacion.NavigateTo(
+                $"/inscripciones/competiciones/detalles?id={resultado.Id}");
+        }
+        catch (ApiException<ValidationProblemDetails> ex)
+        {
+            // Recuperamos los mensajes de validación devueltos por la API.
+            mensajeError = ex.Result?.Errors != null
+                ? string.Join(" ", ex.Result.Errors.Values.SelectMany(e => e))
+                : "Los datos de la inscripción no son válidos.";
+        }
+        catch (ApiException ex) when (ex.StatusCode == 409)
+        {
+            // Controlamos posibles conflictos al guardar.
+            mensajeError = "No se ha podido guardar la inscripción. Comprueba que las competiciones siguen teniendo plazas disponibles.";
+        }
+        catch (Exception ex)
+        {
+            // Registramos los errores durante la inscripción.
+            logger.LogError(ex, "Error al crear la inscripción.");
+            mensajeError = "Se ha producido un error al realizar la inscripción.";
+        }
+        finally
+        {
+            // Permitimos volver a utilizar el formulario.
+            guardando = false;
+        }
+    }
+}
