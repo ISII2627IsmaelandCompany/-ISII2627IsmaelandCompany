@@ -25,7 +25,7 @@ builder.Services.AddScoped<PistaReservadaStateContainer>();//el addscoped sirve 
 builder.Services.AddScoped<MaterialAlquiladoStateContainer>();
 
     // Registramos el contenedor de estado para las inscripciones a competiciones
-//builder.Services.AddScoped<InscripcionCompeticionStateContainer>();
+builder.Services.AddScoped<InscripcionCompeticionStateContainer>();
 
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<IdentityRedirectManager>();
