@@ -1,0 +1,314 @@
+
+@*Ruta para acceder a la pantalla del create de la reserva*@
+@page "/reservas/pistas/crear"
+
+@*importamos los DTOs y herramientas para el formulario y la autenticación*@
+@using AppForSEII.Web.API
+@using AppForSEII.Web.Data
+@using Microsoft.AspNetCore.Authorization
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.Extensions.DependencyInjection
+
+@*Servicios necesarios para consultar la API y para la gestion de la reserva*@
+@inject AppForSEIIAPIClient API
+@inject PistaReservadaStateContainer Estado
+@inject NavigationManager Navegacion
+@inject AuthenticationStateProvider Auth
+@inject IServiceScopeFactory ScopeFactory
+@inject ILogger<CrearReservaPistas> logger
+@*Solo entran los que tienen rol de cliente(Customer)*@
+@attribute [Authorize(Roles = "Customer")]
+
+<PageTitle>Crear reserva</PageTitle>
+
+<div class="container mt-4">
+
+    <h3>Crear reserva de pistas</h3>
+    @*mostramos los errores producidos durante la reserva*@
+    @if (!string.IsNullOrEmpty(mensajeError))
+    {
+        <div class="alert alert-danger" id="mensajeError">
+            @mensajeError
+        </div>
+    }
+
+    @if (cargando)
+    {
+        <p>Cargando datos del cliente...</p>
+    }
+    else if (reserva.PistasReservadas.Count == 0)
+    {
+        @*impedimos crear una reserva si no hay pistas seleccionadas*@
+        <div class="alert alert-warning">
+            No has seleccionado ninguna pista.
+        </div>
+
+        <button class="btn btn-primary"
+                @onclick="ModificarPistas">
+            Volver a seleccionar pistas
+        </button>
+    }
+    else if (perfil != null)
+    {
+        @*vinculamos el formulario al dto del container y guardarreserva solo se ejecuta si formulario es valido*@
+        <EditForm Model="reserva"
+                  OnValidSubmit="GuardarReserva">
+
+            @*validamos los campos mediante anotaciones del dto*@
+            <DataAnnotationsValidator />
+
+            <ValidationSummary class="text-danger"
+                               id="erroresValidacion" />
+
+            @*mostramos los datos personales recuperados del perfil del cliente*@
+            <h5 class="mt-4">Datos del cliente</h5>
+
+            <table class="table table-borderless table-sm">
+                <tr>
+                    <th>Nombre</th>
+                    <td id="nombre">@perfil.Name</td>
+                </tr>
+                <tr>
+                    <th>Apellidos</th>
+                    <td id="apellidos">@perfil.Surname</td>
+                </tr>
+                <tr>
+                    <th>DNI</th>
+                    <td id="dni">@perfil.DNI</td>
+                </tr>
+                <tr>
+                    <th>Email</th>
+                    <td id="email">@perfil.Email</td>
+                </tr>
+                <tr>
+                    <th>Teléfono</th>
+                    <td id="telefono">@perfil.PhoneNumber</td>
+                </tr>
+            </table>
+
+            @*Mostramos las pistas que el cliente ha seleccionado en Select*@
+            <h5 class="mt-4">Pistas seleccionadas</h5>
+
+            <div class="table-responsive">
+
+                <table class="table table-striped"
+                       id="tablaPistasSeleccionadas">
+
+                    <thead>
+                        <tr>
+                            <th>Pista</th>
+                            <th>Deporte</th>
+                            <th>Personas</th>
+                            <th>Precio</th>
+                            <th>Observaciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        @foreach (var pista in reserva.PistasReservadas)
+                        {@*recuperamos datos originales de la pista mediante su id para mostrar su info*@
+                            Estado.PistasSeleccionadas.TryGetValue(
+                                pista.IdPista, out var original);
+
+                            @*mostrar datos de cada pista seleccionada*@
+                            <tr id="pistaSeleccionada_@pista.IdPista">
+                                <td>@pista.NombrePista</td>
+                                <td>@pista.TipoDeporte</td>
+                                <td>@pista.Cantidad</td>
+                                <td>@pista.Precio.ToString("F2") €</td>
+                                <td>@*vinculamos observaciones al objeto de la pista guardado en el container*@
+                                    <InputText 
+                                    @bind-Value="pista.Observaciones"
+                                    class="form-control"
+                                    id="@($"observaciones_{pista.IdPista}")" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+
+                </table>
+
+            </div>
+
+            @*obtenemos elprecio total calculado por el contenedor*@
+            <p>
+                <strong>
+                    Precio total:
+                    <span id="precioTotal">
+                        @Estado.PrecioTotal.ToString("F2") €
+                    </span>
+                </strong>
+            </p>
+
+            @*permitimos volver al Select sin enviar el formulario ni perder datos introducidos*@
+            <button type="button"
+                    class="btn btn-outline-primary"
+                    id="modificarPistas"
+                    disabled="@guardando"
+                    @onclick="ModificarPistas">
+                Modificar pistas
+            </button>
+
+            <h5 class="mt-4">Datos del pago</h5>
+
+            <div class="mb-3">
+                <label for="metodoPago" class="form-label">
+                    Método de pago
+                </label>
+
+            @*generamos las opciones del desplegable a partir del  enum y guardamos la opcion seleccionada en el dto*@
+                <InputSelect class="form-select"
+                             id="metodoPago"
+                             @bind-Value="reserva.MetodoPago">
+
+                    @foreach (var metodo in Enum.GetValues<MetodoPago>())
+                    {
+                        <option value="@metodo">@metodo</option>
+                    }
+
+                </InputSelect>
+            </div>
+
+            @*guardar la reserva cuando el formulario es válido, deshabilitamos el boton mientras se guarda  la inscripcion para enviar envios repetidos o si el carrito esta vacio*@ 
+            <button type="submit"
+                    class="btn btn-primary"
+                    id="guardarReserva"
+                    disabled="@(guardando || reserva.PistasReservadas.Count == 0)">
+                @(guardando ? "Guardando..." : "Guardar")
+            </button>
+
+        </EditForm>
+    }
+
+</div>
+
+@code {
+    //utilizamos la misma reserva del conteainer para conservar los datos entre select y create
+    private PistaReservadaForCreateDTO reserva
+        => Estado.Reserva;
+
+    private ApplicationUser? perfil; //almacenamos datos personales del cliente 
+
+
+//variables control de errores y estados
+    private string? mensajeError;
+    private bool cargando = true;
+    private bool guardando = false;
+
+//se ejecuta al inicializar el componente
+//recuperamos los datos personales del usuario
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            // Obtenemos la identidad del usuario
+            var authState = await Auth.GetAuthenticationStateAsync();
+            var usuario = authState.User;
+            //creamos un ámbito de servicios para consultar los datos del usuario
+            using var scope = ScopeFactory.CreateScope();
+
+            var userManager = scope.ServiceProvider
+                .GetRequiredService<UserManager<ApplicationUser>>();
+
+            //recuperamos el perfil del usuario desde la basede datos
+            perfil = await userManager.GetUserAsync(usuario);
+
+            //comprobamos que hemos podido identificar al cliente
+            if (perfil == null ||
+                string.IsNullOrWhiteSpace(perfil.UserName))
+            {
+                perfil = null;
+                mensajeError = "No se han podido obtener los datos del cliente.";
+                return;
+            }
+
+            //asociamos inscripcion al usuario 
+            reserva.ClienteUserName = perfil.UserName;
+        }
+        catch (Exception ex)
+        {//registramos errores al recuperar el perfil
+            logger.LogError(ex, "Error al cargar los datos del cliente.");
+            mensajeError = "No se han podido cargar los datos del cliente.";
+        }
+        finally
+        {
+            //finalizamos el estado de carga
+            cargando = false;
+        }
+    }
+
+    //volvemos al Select conservando los datos del contenedor
+    private void ModificarPistas()
+    {
+        Navegacion.NavigateTo("/reservas/pistas");
+    }
+
+    //metodo asincrono que guarda la inscripcion mediante el post
+    private async Task GuardarReserva()
+    {//evitamos realizar otra peticion mientras se esta guardando
+
+        if (guardando)
+            return;
+
+        mensajeError = null;
+
+        //comprobamos que el cliente ha seleccionado al menos una pista
+        if (reserva.PistasReservadas.Count == 0)
+        {
+            mensajeError = "Debes seleccionar al menos una pista.";
+            return;
+        }
+
+        // Comprobamos que existe el método de pago
+        if (!Enum.IsDefined(reserva.MetodoPago))
+        {
+            mensajeError = "El método de pago no es válido.";
+            return;
+        }
+
+        //comprobamos que podemos identificar al cliente
+        if (perfil == null ||
+            string.IsNullOrWhiteSpace(perfil.UserName))
+        {
+            mensajeError = "No se ha podido identificar al cliente.";
+            return;
+        }
+        //asociamos la reserva al usuario 
+        reserva.ClienteUserName = perfil.UserName;
+
+        guardando = true;
+
+        try
+        {//enviamos el dto con todos los dato al post de la api
+            var resultado = await API.CreatePistaReservadaAsync(reserva);
+
+            //si la reserva se ha creado correctamente-> limpiamos el contenedor y el carrito
+            Estado.ReservaProcesada();
+            //vamos al Details pasando el id de la reserva creada
+            Navegacion.NavigateTo(
+                $"/reservas/pistas/detalles?id={resultado.Id}");
+        }
+        catch (ApiException<ValidationProblemDetails> ex)
+        {//recuperamos los mensajes de validación devueltos por la api y los mostramos al usuario
+            mensajeError = ex.Result?.Errors != null
+                ? string.Join(" ", ex.Result.Errors.Values.SelectMany(e => e))
+                : "Los datos de la reserva no son válidos.";
+        }
+        catch (ApiException ex) when (ex.StatusCode == 409)
+        {// Posibles conflictos al guardar en la base de datos
+            mensajeError = "No se ha podido guardar la reserva.";
+        }
+        catch (Exception ex)
+        {
+            // Log para registrar los errores producidos durante la reserva
+            logger.LogError(ex, "Error al crear la reserva.");
+            mensajeError = "Se ha producido un error al realizar la reserva.";
+        }
+        finally
+        {//permitimos volver a usar el formulario al finalizar
+            guardando = false;
+        }
+    }
+}
