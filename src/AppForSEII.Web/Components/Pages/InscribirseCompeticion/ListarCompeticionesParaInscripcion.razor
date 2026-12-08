@@ -17,11 +17,11 @@
 
 @* 3. Filters *@
 <div class="mb-3">
-    <input class="form-control mb-2" placeholder="Lugar de celebración" @bind="lugar" />
+    <input id="lugar" class="form-control mb-2" placeholder="Lugar de celebración" @bind="lugar" />
 
-    <input class="form-control mb-2" placeholder="Tipo de deporte" @bind="tipoDeporte" />
+    <input id="tipoDeporte" class="form-control mb-2" placeholder="Tipo de deporte" @bind="tipoDeporte" />
 
-    <button class="btn btn-primary" @onclick="BuscarCompeticiones">
+    <button id="buscarCompeticiones" class="btn btn-primary" @onclick="BuscarCompeticiones">
         Buscar
     </button>
 </div>
@@ -29,7 +29,7 @@
 @* 4. Results *@
 @if (mensajeError != null)
 {
-    <div class="alert alert-warning">
+    <div id="mensajeError" class="alert alert-warning">
         @mensajeError
     </div>
 }
@@ -39,15 +39,16 @@ else if (competiciones.Count == 0)
 }
 else
 {
-    <table class="table">
+    <table id="tablaCompeticiones" class="table">
         <thead>
             <tr>
                 <th>Nombre</th>
+                <th>Tipo de deporte</th>
                 <th>Lugar</th>
                 <th>Fecha</th>
                 <th>Plazas disponibles</th>
                 <th>Precio</th>
-                <th>Accion</th>
+                <th>Acción</th>
             </tr>
         </thead>
         <tbody>
@@ -55,12 +56,12 @@ else
             {
                 <tr>
                     <td>@competicion.Nombre</td>
+                    <td>@competicion.TipoDeporte</td>
                     <td>@competicion.Lugar</td>
                     <td>@competicion.Fecha.ToString("dd/MM/yyyy")</td>
                     <td>@competicion.Plazas</td>
                     <td>@competicion.Precio €</td>
 
-                    @* Botón para añadir la competición al carrito *@
                     <td>
                         <button class="btn btn-outline-primary btn-sm" id="anadirCompeticion_@competicion.Id"
                                 disabled="@estadoInscripcion.CompeticionesSeleccionadas.ContainsKey(competicion.Id)"
@@ -81,35 +82,38 @@ else
 
 <h3>Carrito de inscripción</h3>
 
-<button @onclick="MostrarCarrito">
+<button id="mostrarCarrito" @onclick="MostrarCarrito">
     @(mostrarCarrito ? "Ocultar carrito" : "Mostrar carrito")
     (@estadoInscripcion.PrecioTotal €)
 </button>
 
 @if (mostrarCarrito)
 {
-    @if (estadoInscripcion.CompeticionesSeleccionadas.Count == 0)
-    {
-        <p>El carrito está vacío.</p>
-    }
-    else
-    {
-        @foreach (var competicion in estadoInscripcion.CompeticionesSeleccionadas.Values)
+    <div id="carritoCompeticiones">
+        @if (estadoInscripcion.CompeticionesSeleccionadas.Count == 0)
         {
-            <div class="mb-2">
-                <span>@competicion.Nombre - @competicion.Precio €</span>
-
-                <button id="eliminarCompeticion_@competicion.Id" class="btn btn-outline-danger btn-sm"
-                        @onclick="@(() => BorrarCompeticion(competicion.Id))">
-                    Eliminar
-                </button>
-            </div>
+            <p>El carrito está vacío.</p>
         }
+        else
+        {
+            @foreach (var competicion in estadoInscripcion.CompeticionesSeleccionadas.Values)
+            {
+                <div class="mb-2">
+                    <span>@competicion.Nombre - @competicion.Precio €</span>
 
-        <p>
-            <strong>Precio total: @estadoInscripcion.PrecioTotal €</strong>
-        </p>
-    }
+                    <button id="eliminarCompeticion_@competicion.Id"
+                            class="btn btn-outline-danger btn-sm"
+                            @onclick="@(() => BorrarCompeticion(competicion.Id))">
+                        Eliminar
+                    </button>
+                </div>
+            }
+
+            <p>
+                <strong>Precio total: @estadoInscripcion.PrecioTotal €</strong>
+            </p>
+        }
+    </div>
 }
 <div class="mt-3">
     <button id="inscribirse" class="btn btn-primary"
