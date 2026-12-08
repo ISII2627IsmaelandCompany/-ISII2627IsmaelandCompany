@@ -57,11 +57,35 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
             //esperamos a que la api responda y actualice la tabla
             System.Threading.Thread.Sleep(2000);
         }
-        //comprobamos que las clases mostradas coinciden con las esperadas
-        //mediante metodo heredado de pageobject
+        //comprobamos las clases mostradas independientemente del orden
         public bool ComprobarListaClases(List<string[]> clasesEsperadas)
         {
-            return CheckBodyTable(clasesEsperadas, _tablaClasesBy);
+            WaitForBeingVisible(_tablaClasesBy);
+
+            //obtenemos las filas de la tabla y sus columnas
+            var filas = _driver.FindElement(_tablaClasesBy)
+                .FindElements(By.CssSelector("tbody tr"))
+                .Select(f => f.FindElements(By.TagName("td"))
+                    .Select(c => c.Text.Trim()).ToArray())
+                .OrderBy(f => f[0]).ToList();
+
+            //ordenamos también las clases esperadas por descripción
+            var esperadas = clasesEsperadas
+                .OrderBy(f => f[0]).ToList();
+
+            //comprobamos el número de filas
+            if (filas.Count != esperadas.Count)
+                return false;
+
+            //comprobamos los datos de cada clase
+            for (int i = 0; i < esperadas.Count; i++)
+            {
+                if (!filas[i].Take(esperadas[i].Length)
+                    .SequenceEqual(esperadas[i]))
+                    return false;
+            }
+
+            return true;
         }
         //obtenemos el mensaje mostrado cuando no hay resultados
         public string ObtenerMensajeError()
@@ -206,11 +230,38 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
         {
             return _driver.FindElements(_tablaClasesBy).Count == 0;
         }
-        // Pulsamos el botón Inscribirse para acceder al formulario Create
+        //pulsamos el botón Inscribirse para acceder al formulario Create
         public void PulsarInscribirse()
         {
-            WaitForBeingClickable(_inscribirseBy);
-            _driver.FindElement(_inscribirseBy).Click();
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(10));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException),
+                typeof(ElementClickInterceptedException));
+
+            returnClick();
+
+            void returnClick()
+            {
+                wait.Until(driver =>
+                {
+                    var boton = driver.FindElement(_inscribirseBy);
+
+                    if (!boton.Displayed || !boton.Enabled)
+                        return false;
+
+                    //centramos el botón en la ventana
+                    ((IJavaScriptExecutor)driver).ExecuteScript(
+                        "arguments[0].scrollIntoView({block: 'center'});",
+                        boton);
+
+                    boton.Click();
+
+                    return true;
+                });
+            }
         }
         //obtenemos las plazas disponibles de una clase deportiva
         //obtenemos las plazas disponibles de una clase deportiva
