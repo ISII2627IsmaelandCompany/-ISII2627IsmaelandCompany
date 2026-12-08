@@ -4,17 +4,24 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
 {   //clase que contienen las pruebas funcionales del  CU4
     public class CUInscribirseClaseDeportiva_UIT : UC_UIT
     {
-        private ListarClasesDeportivas_PO listarClases_PO;//pageobject que permite interactuar con la pagina select
+        //page objects de las tres pantallas del CU4
+        private ListarClasesDeportivas_PO listarClases_PO;
         private CrearInscripcion_PO crearInscripcion_PO;
-        //constructor que inicializa el navegador mediante la clase padre
-        //y crea el pageobject del select
+        private DetallesInscripcion_PO detallesInscripcion_PO;
+
+        //constructor que inicializa el navegador
+        //y los tres page objects del CU4
         public CUInscribirseClaseDeportiva_UIT(
             ITestOutputHelper output) : base(output)
         {
             listarClases_PO =
                 new ListarClasesDeportivas_PO(_driver, _output);
+
             crearInscripcion_PO =
                 new CrearInscripcion_PO(_driver, _output);
+
+            detallesInscripcion_PO =
+                new DetallesInscripcion_PO(_driver, _output);
         }
 
         //precondición: iniciar sesión como cliente
@@ -64,6 +71,11 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
             listarClases_PO.WaitForBeingVisible(
                 By.Id("tipoDeporte"));
         }
+
+        // ---------------------
+        // PRUEBAS FUNCIONALES DEL SELECT (15 pruebas)
+        //----------------------
+
         //UC4_32 Flujo básico: comprobamos el listado inicial de clases disponibles
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
@@ -437,20 +449,24 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
                 _driver.FindElement(By.TagName("body")).Text);
         }
 
-        // Pasos comunes para acceder al formulario Create
+
+        // -------------------------
+        // PRUEBAS FUNCIONALES DEL CREATE (11  pruebas)
+        // -------------------------
+        //pasos comunes para acceder al formulario Create
         private void PasosInicialesCreate()
         {
-            // Iniciamos sesión y accedemos al Select
+            //iniciamos sesión y accedemos al Select
             PasosIniciales();
 
-            // Buscamos y seleccionamos una clase deportiva
+            //buscamos y seleccionamos una clase deportiva
             listarClases_PO.FiltrarClases("Tenis", "Miguel");
             listarClases_PO.AgregarClase("Clase de tenis");
 
-            // Accedemos al formulario de inscripción
+            //accedemos al formulario de inscripción
             listarClases_PO.PulsarInscribirse();
 
-            // Esperamos a que se cargue el formulario
+            //esperamos a que se cargue el formulario
             crearInscripcion_PO.WaitForBeingVisible(
                 By.Id("nombre"));
         }
@@ -635,9 +651,6 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
             //obtenemos el identificador de la inscripción creada desde la URL
             int idInscripcion = int.Parse(new Uri(_driver.Url).Query.Substring(4));
 
-            //creamos el page object del Details
-            var detallesInscripcion_PO =
-                new DetallesInscripcion_PO(_driver, _output);
 
             //comprobamos los datos personales y generales de la inscripción
             Assert.True(
@@ -740,16 +753,14 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
                 _driver.FindElement(By.TagName("body")).Text);
         }
 
-        //pruebas details
+        // -------------------------
+        // PRUEBAS FUNCIONALES DEL DETAILS (6 pruebas)
+        // -------------------------
         //flujo básico: comprobamos los detalles de una inscripción existente
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void UC4_FB_DetallesInscripcion()
         {
-            //arrange: creamos el page object del Details
-            var detallesInscripcion_PO =
-                new DetallesInscripcion_PO(_driver, _output);
-
             //definimos las clases esperadas siguiendo de la inscripcion con id 1
             //el orden de las columnas de la tabla
             var clasesEsperadas = new List<string[]>

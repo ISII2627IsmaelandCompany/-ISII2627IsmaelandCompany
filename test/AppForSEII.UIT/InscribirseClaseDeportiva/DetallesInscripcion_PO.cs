@@ -24,8 +24,6 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
             int totalPlazas,
             string precioTotal)
         {
-            //esperamos a que se carguen los detalles
-            WaitForBeingVisible(By.Id("precioTotal"));
             //establecemos una espera maxima de diez segundos
             var wait = new WebDriverWait(
                 _driver, TimeSpan.FromSeconds(10));
@@ -86,12 +84,22 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
         //con las clases esperadas
         public bool ComprobarClasesInscritas(
             List<string[]> clasesEsperadas)
-        {   //esperamos a que aparezca la tabla de clases inscritas
-            WaitForBeingVisible(By.Id("tablaClasesInscritas"));
-            //utilizamos el metodo heredado de pageobject
-            //para comprobar el contenido de  la tabla
-            return CheckBodyTable(
-                clasesEsperadas, By.Id("tablaClasesInscritas"));
+        {
+            //establecemos una espera maxima de diez segundos
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(10));
+
+            //volvemos a localizar los elementos si Blazor
+            //actualiza la interfaz
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            return wait.Until(driver =>
+            {
+                return CheckBodyTable(
+                    clasesEsperadas, By.Id("tablaClasesInscritas"));
+            });
         }
         //obtenemos el mensaje mostrado cuando no se pueden
         // consultar los detalles de una inscripción
