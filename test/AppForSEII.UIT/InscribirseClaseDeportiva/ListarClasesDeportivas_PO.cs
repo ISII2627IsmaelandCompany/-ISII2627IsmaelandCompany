@@ -37,20 +37,15 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
             _driver.FindElement(_monitorBy).Clear();
             _driver.FindElement(_monitorBy).SendKeys(monitor);
 
-            //si se proporciona una fecha, rellenamos el calendario (la fecha es opcional)
-            if (fecha.HasValue)
-            {
-                WaitForBeingVisible(_fechaBy);
-
-                var calendario = _driver.FindElement(_fechaBy);
-                //javaScipt para introducir la fecha sin depender del formato del navegador
-                //evento change comunica el cambio al blazor
-                ((IJavaScriptExecutor)_driver).ExecuteScript(
-                    "arguments[0].value = arguments[1];" +
-                    "arguments[0].dispatchEvent(new Event('change', {bubbles:true}));",
-                    calendario,
-                    fecha.Value.ToString("yyyy-MM-dd"));
-            }
+            //localizamos el filtro de fecha
+            WaitForBeingVisible(_fechaBy);
+            var calendario = _driver.FindElement(_fechaBy);
+            //introducimos la fecha o limpiamos el filtro anterior
+            ((IJavaScriptExecutor)_driver).ExecuteScript(
+                "arguments[0].value = arguments[1];" +
+                "arguments[0].dispatchEvent(new Event('change', {bubbles:true}));",
+                calendario,
+                fecha.HasValue ? fecha.Value.ToString("yyyy-MM-dd") : "");
             //esperamos que el boton este habilitado y clickamos
             WaitForBeingClickable(_buscarClasesBy);
             _driver.FindElement(_buscarClasesBy).Click();

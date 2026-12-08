@@ -73,7 +73,7 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
         }
 
         // ---------------------
-        // PRUEBAS FUNCIONALES DEL SELECT (15 pruebas)
+        // PRUEBAS FUNCIONALES DEL SELECT (16 pruebas)
         //----------------------
 
         //UC4_32 Flujo básico: comprobamos el listado inicial de clases disponibles
@@ -183,6 +183,43 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
             Assert.True(
                 listarClases_PO.ComprobarListaClases(clasesEsperadas));
         }
+
+        //FA1: comprobamos que podemos eliminar el filtro de fecha
+        //y realizar una nueva búsqueda
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC4_FA1_LimpiarFiltroFecha()
+        {
+            //arrange: accedemos al Select
+            PasosIniciales();
+
+            //filtramos inicialmente por fecha
+            listarClases_PO.FiltrarClases(
+                "", "", new DateTime(2026, 10, 7));
+
+            var clasesEsperadas = new List<string[]>
+    {
+        new string[] { "Clase de tenis", "Tenis", "Miguel" }
+    };
+
+            //comprobamos que se aplica el filtro de fecha
+            Assert.True(
+                listarClases_PO.ComprobarListaClases(clasesEsperadas));
+
+            //act: realizamos otra búsqueda sin fecha
+            listarClases_PO.FiltrarClases("Futbol", "Laura");
+
+            clasesEsperadas = new List<string[]>
+    {
+        new string[] { "Entrenamiento de futbol", "Futbol", "Laura" }
+    };
+
+            //assert: comprobamos que la fecha anterior no se conserva
+            Assert.True(
+                listarClases_PO.ComprobarListaClases(clasesEsperadas));
+        }
+
+
         //UC4_5 FA1:comprobamos una busqueda sin clases que cumplan los filtros
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
