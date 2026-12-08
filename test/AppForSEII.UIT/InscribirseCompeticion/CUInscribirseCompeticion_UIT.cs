@@ -221,6 +221,197 @@ namespace AppForSEII.UIT.InscribirseCompeticion
                 listarCompeticiones_PO.ObtenerMensajeError());
         }
 
+        // Comprueba que, después de crear una inscripción,
+        // se muestran correctamente todos sus detalles.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void ConsultarDetallesTrasCrearInscripcion()
+        {
+            // Arrange: iniciamos sesión como cliente.
+            Precondicion_Login();
+
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            // Esperamos a que termine la autenticación.
+            wait.Until(driver =>
+                driver.FindElement(By.LinkText("peter@uclm.es")).Displayed);
+
+            // Accedemos al listado de competiciones.
+            _driver.Navigate().GoToUrl(
+                _URI + "incripciones/competiciones");
+
+            wait.Until(driver =>
+                driver.FindElement(By.Id("tablaCompeticiones")).Displayed);
+
+            // Act: añadimos una competición al carrito.
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Baloncesto UCLM");
+
+            // Continuamos al formulario de inscripción.
+            listarCompeticiones_PO.PulsarInscribirse();
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticionesSeleccionadas")).Displayed);
+
+            // Seleccionamos el método de pago.
+            var metodoPago = new SelectElement(
+                _driver.FindElement(By.Id("metodoPago")));
+
+            metodoPago.SelectByText("Tarjeta");
+
+            // Introducimos los datos del pago.
+            _driver.FindElement(By.Id("datosPago"))
+                .SendKeys("Tarjeta terminada en 1234");
+
+            // Guardamos la inscripción.
+            _driver.FindElement(By.Id("guardarInscripcion")).Click();
+
+            // Esperamos a que la aplicación navegue a Details.
+            wait.Until(driver =>
+                driver.Url.Contains(
+                    "/inscripciones/competiciones/detalles?id="));
+
+            // Creamos el PageObject de la página Details.
+            var detallesPO = new DetallesInscripcion_PO(
+                _driver, _output);
+
+            // Assert: comprobamos los datos personales.
+            Assert.Equal("Peter", detallesPO.ObtenerNombre());
+            Assert.Equal("Jackson", detallesPO.ObtenerApellidos());
+            Assert.Equal("00000001R", detallesPO.ObtenerDNI());
+            Assert.Equal("peter@uclm.es", detallesPO.ObtenerEmail());
+            Assert.Equal("600000003", detallesPO.ObtenerTelefono());
+
+            // Comprobamos los datos de la inscripción.
+            Assert.True(detallesPO.SeMuestranLosDetalles());
+
+            Assert.True(
+                int.Parse(detallesPO.ObtenerIdInscripcion()) > 0);
+
+            // Comprobamos que se muestra la fecha de inscripción.
+            Assert.False(
+                string.IsNullOrWhiteSpace(detallesPO.ObtenerFechaInscripcion()),
+                "No se ha mostrado la fecha de inscripción.");
+
+            Assert.Equal(
+                "Tarjeta",
+                detallesPO.ObtenerMetodoPago());
+
+            // Comprobamos la competición inscrita.
+            string competiciones =
+                detallesPO.ObtenerCompeticionesInscritas();
+
+            Assert.Contains(
+                "Torneo de Baloncesto UCLM", competiciones);
+
+            Assert.Contains(
+                "Pabellón Universitario", competiciones);
+            // Comprobamos que se muestra la fecha de la competición.
+            Assert.Contains(
+                DateTime.Now.ToString("dd/MM/yyyy"), competiciones);
+
+            Assert.Contains(
+                "Sin observaciones", competiciones);
+
+            // Comprobamos el precio total.
+            Assert.Contains(
+                "15", detallesPO.ObtenerPrecioTotal());
+            // Comprobamos el precio individual de la competición.
+            Assert.Contains(
+                "15,00", detallesPO.ObtenerPrecioCompeticion());
+        }
+
+        // Comprobamos que se muestra un error al consultar
+        // una inscripción que no existe.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void ConsultarInscripcionInexistente()
+        {
+            // Arrange: iniciamos sesión como cliente.
+            Precondicion_Login();
+
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            // Esperamos a que termine la autenticación.
+            wait.Until(driver =>
+                driver.FindElement(By.LinkText("peter@uclm.es")).Displayed);
+
+            // Act: consultamos un identificador que no existe.
+            _driver.Navigate().GoToUrl(
+                _URI + "inscripciones/competiciones/detalles?id=999999");
+
+            // Esperamos a que aparezca el mensaje de error.
+            // Esperamos a que aparezca el mensaje y obtenemos su texto.
+            string mensajeError = wait.Until(driver =>
+            {
+                try
+                {
+                    var elemento = driver.FindElement(By.Id("mensajeError"));
+
+                    return elemento.Displayed ? elemento.Text : null;
+                }
+                catch (NoSuchElementException)
+                {
+                    return null;
+                }
+                catch (StaleElementReferenceException)
+                {
+                    return null;
+                }
+            });
+
+            // Comprobamos el mensaje esperado.
+            Assert.Equal(
+                "No existe la inscripción o no tienes autorización para consultarla.",
+                mensajeError);
+        }
+
+        // Comprobamos que se muestra un error cuando el identificador no es válido.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void ConsultarInscripcionConIdInvalido()
+        {
+            // Arrange: iniciamos sesión como cliente.
+            Precondicion_Login();
+
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            // Esperamos a que termine la autenticación.
+            wait.Until(driver =>
+                driver.FindElement(By.LinkText("peter@uclm.es")).Displayed);
+
+            // Act: consultamos con un identificador igual a cero.
+            _driver.Navigate().GoToUrl(
+                _URI + "inscripciones/competiciones/detalles?id=0");
+
+            var detallesPO = new DetallesInscripcion_PO(
+                _driver, _output);
+
+            // Esperamos a que aparezca el mensaje de error.
+            wait.Until(driver =>
+                detallesPO.SeMuestraMensajeError());
+
+            // Assert: comprobamos el mensaje esperado.
+            Assert.Equal(
+                "El identificador de la inscripción no es válido.",
+                detallesPO.ObtenerMensajeError());
+        }
 
     }
 }
