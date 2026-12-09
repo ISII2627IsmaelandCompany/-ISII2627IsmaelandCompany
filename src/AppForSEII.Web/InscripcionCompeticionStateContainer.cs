@@ -13,6 +13,9 @@ namespace AppForSEII.Web
             CompeticionesSeleccionadas = new List<InscripcionItemDTO>()
         };
 
+        // Almacenamos el método de pago seleccionado en el formulario.
+        public MetodoPago? MetodoPagoSeleccionado { get; set; }
+
         // Diccionario que relaciona el ID de cada competición con sus datos originales.
         private Dictionary<int, CompeticionForInscripcionDTO> competicionesSeleccionadas =
             new Dictionary<int, CompeticionForInscripcionDTO>();
@@ -103,6 +106,7 @@ namespace AppForSEII.Web
                 CompeticionesSeleccionadas = new List<InscripcionItemDTO>()
             };
 
+            MetodoPagoSeleccionado = null;
             competicionesSeleccionadas.Clear();
 
             NotifyStateChanged();
