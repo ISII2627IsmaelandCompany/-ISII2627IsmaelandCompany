@@ -130,6 +130,7 @@ namespace AppForSEII.UIT.ReservarPista
             var from = DateTime.Today.AddDays(1);
             var to = DateTime.Today.AddDays(2);
 
+            // Definimos la pista esperada.
             var pistasEsperadas = new List<string[]>
             {
                 new string[] { nombrePista, deporte }
@@ -140,6 +141,56 @@ namespace AppForSEII.UIT.ReservarPista
             listarPistas_PO.FiltrarPistas(filtroDeporte, from, to);
 
             // Assert: comprobamos que aparece la pista esperada.
+            Assert.True(
+                listarPistas_PO.ComprobarListaPistas(pistasEsperadas));
+        }
+
+        // UC1 - FA1: comprobamos que podemos filtrar las pistas por fechas.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC1_FA1_FiltrarPorFechas()
+        {
+            // Arrange: definimos el intervalo de fechas de búsqueda.
+            var from = DateTime.Today.AddDays(1);
+            var to = DateTime.Today.AddDays(2);
+
+            // Definimos las pistas esperadas para ese intervalo.
+            var pistasEsperadas = new List<string[]>
+            {
+                new string[] { "Pista de futbol", "Futbol" },
+                new string[] { "Pista de tenis", "Tenis" }
+            };
+
+            // Act: accedemos al Select y buscamos sin seleccionar deporte.
+            PasosIniciales();
+            listarPistas_PO.FiltrarPistas("", from, to);
+
+            // Assert: comprobamos las pistas disponibles en el intervalo.
+            Assert.True(
+                listarPistas_PO.ComprobarListaPistas(pistasEsperadas));
+        }
+
+        // UC1 - FA1: comprobamos que se aplican conjuntamente
+        // los filtros de deporte y fechas.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC1_FA1_FiltrarCombinado()
+        {
+            // Arrange: definimos el intervalo de fechas de búsqueda.
+            var from = DateTime.Today.AddDays(1);
+            var to = DateTime.Today.AddDays(2);
+
+            // Definimos la pista esperada al aplicar ambos filtros.
+            var pistasEsperadas = new List<string[]>
+            {
+                new string[] { "Pista de tenis", "Tenis" }
+            };
+
+            // Act: accedemos al Select y aplicamos los dos filtros.
+            PasosIniciales();
+            listarPistas_PO.FiltrarPistas("Tenis", from, to);
+
+            // Assert: comprobamos que solo aparece la pista esperada.
             Assert.True(
                 listarPistas_PO.ComprobarListaPistas(pistasEsperadas));
         }
@@ -192,8 +243,8 @@ namespace AppForSEII.UIT.ReservarPista
                 listarPistas_PO.ComprobarPrecioTotal("10,00 €"));
         }
 
-        // UC1 - Flujo básico: comprobamos que no se actualiza el precio
-        // al modificar el número de personas de la reserva.
+        // UC1 - Flujo básico: comprobamos que podemos modificar
+        // el número de personas sin alterar el precio de la pista.
         [Theory]
         [InlineData(2, "10,00 €")]
         [InlineData(3, "10,00 €")]
@@ -215,7 +266,7 @@ namespace AppForSEII.UIT.ReservarPista
             listarPistas_PO.CambiarCantidad(
                 "Pista de tenis", cantidad);
 
-            // Assert: comprobamos que se actualiza el precio total.
+            // Assert: comprobamos que el precio total no cambia.
             Assert.True(
                 listarPistas_PO.ComprobarPrecioTotal(precioEsperado));
         }
@@ -244,7 +295,43 @@ namespace AppForSEII.UIT.ReservarPista
                     "Pista de tenis", 4));
         }
 
-        // UC1 - FA: comprobamos que podemos eliminar una pista del carrito.
+        // UC1 - Flujo básico: comprobamos que podemos añadir varias pistas.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC1_FB_AgregarVariasPistas()
+        {
+            // Arrange: definimos el intervalo de fechas de búsqueda.
+            var from = DateTime.Today.AddDays(1);
+            var to = DateTime.Today.AddDays(2);
+
+            // Definimos las pistas esperadas en el carrito.
+            var pistasEsperadas = new List<string[]>
+            {
+                new string[] { "Pista de futbol" },
+                new string[] { "Pista de tenis" }
+            };
+
+            // Act: accedemos al Select y buscamos las pistas disponibles.
+            PasosIniciales();
+            listarPistas_PO.FiltrarPistas("", from, to);
+
+            // Añadimos la pista de fútbol.
+            listarPistas_PO.AgregarPista("Pista de futbol");
+
+            // Añadimos la pista de tenis.
+            listarPistas_PO.AgregarPista("Pista de tenis");
+
+            // Assert: comprobamos que aparecen las dos pistas en el carrito.
+            Assert.True(
+                listarPistas_PO.ComprobarCarrito(pistasEsperadas));
+
+            // Comprobamos que el total es la suma de ambas pistas.
+            Assert.True(
+                listarPistas_PO.ComprobarPrecioTotal("25,00 €"));
+        }
+
+        // UC1 - FA: comprobamos que podemos eliminar una pista
+        // cuando hay dos pistas en el carrito.
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void UC1_FA_EliminarPista()
@@ -253,27 +340,38 @@ namespace AppForSEII.UIT.ReservarPista
             var from = DateTime.Today.AddDays(1);
             var to = DateTime.Today.AddDays(2);
 
-            // Act: accedemos al Select y añadimos la pista de tenis.
+            // Definimos la pista que debe permanecer en el carrito.
+            var pistasEsperadas = new List<string[]>
+            {
+                new string[] { "Pista de futbol" }
+            };
+
+            // Act: accedemos al Select y buscamos las pistas disponibles.
             PasosIniciales();
-            listarPistas_PO.FiltrarPistas("Tenis", from, to);
+            listarPistas_PO.FiltrarPistas("", from, to);
+
+            // Añadimos las dos pistas al carrito.
+            listarPistas_PO.AgregarPista("Pista de futbol");
             listarPistas_PO.AgregarPista("Pista de tenis");
 
-            // Comprobamos el precio inicial del carrito.
+            // Comprobamos el precio inicial de las dos pistas.
             Assert.True(
-                listarPistas_PO.ComprobarPrecioTotal("10,00 €"));
+                listarPistas_PO.ComprobarPrecioTotal("25,00 €"));
 
-            // Eliminamos la pista del carrito.
+            // Eliminamos la pista de tenis.
             listarPistas_PO.EliminarPista("Pista de tenis");
 
-            // Assert: comprobamos que el carrito está vacío.
+            // Assert: comprobamos que solo permanece la pista de fútbol.
             Assert.True(
-                listarPistas_PO.ComprobarCarritoVacio());
+                listarPistas_PO.ComprobarCarrito(pistasEsperadas));
 
-           
+            // Comprobamos que el precio total se actualiza.
+            Assert.True(
+                listarPistas_PO.ComprobarPrecioTotal("15,00 €"));
         }
 
         // UC1 - FA: comprobamos que el botón Reservar
-        // se habilita al añadir una pista y se deshabilita al vaciar el carrito.
+        // se habilita al añadir una pista y se deshabilita al eliminarla.
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void UC1_FA_CarritoVacio()
@@ -304,7 +402,50 @@ namespace AppForSEII.UIT.ReservarPista
             // Act: eliminamos la pista del carrito.
             listarPistas_PO.EliminarPista("Pista de tenis");
 
-            // Assert: comprobamos que vuelve a estar deshabilitado.
+            // Assert: comprobamos que el carrito está vacío.
+            Assert.True(
+                listarPistas_PO.ComprobarCarritoVacio());
+
+            // Comprobamos que el botón Reservar vuelve a estar deshabilitado.
+            Assert.True(
+                listarPistas_PO.ComprobarReservarDeshabilitado());
+        }
+
+        // UC1 - FA: comprobamos que podemos vaciar el carrito.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC1_FA_VaciarCarrito()
+        {
+            // Arrange: definimos el intervalo de fechas de búsqueda.
+            var from = DateTime.Today.AddDays(1);
+            var to = DateTime.Today.AddDays(2);
+
+            // Accedemos al Select y buscamos las pistas disponibles.
+            PasosIniciales();
+            listarPistas_PO.FiltrarPistas("", from, to);
+
+            // Añadimos las dos pistas al carrito.
+            listarPistas_PO.AgregarPista("Pista de futbol");
+            listarPistas_PO.AgregarPista("Pista de tenis");
+
+            // Comprobamos que el carrito contiene las dos pistas.
+            var pistasEsperadas = new List<string[]>
+            {
+                new string[] { "Pista de futbol" },
+                new string[] { "Pista de tenis" }
+            };
+
+            Assert.True(
+                listarPistas_PO.ComprobarCarrito(pistasEsperadas));
+
+            // Act: pulsamos el botón para vaciar todo el carrito.
+            listarPistas_PO.VaciarCarrito();
+
+            // Assert: comprobamos que el carrito queda vacío.
+            Assert.True(
+                listarPistas_PO.ComprobarCarritoVacio());
+
+            // Comprobamos que ya no se puede continuar con la reserva.
             Assert.True(
                 listarPistas_PO.ComprobarReservarDeshabilitado());
         }
