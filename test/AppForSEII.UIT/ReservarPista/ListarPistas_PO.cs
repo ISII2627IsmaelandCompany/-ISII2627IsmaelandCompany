@@ -271,11 +271,26 @@ public bool ComprobarPrecioTotal(string precioEsperado)
 }
 
         // Comprobamos si el botón Reservar está deshabilitado.
+
+        // Comprobamos si el botón Reservar está deshabilitado.
         public bool ComprobarReservarDeshabilitado()
         {
-            WaitForBeingVisible(_reservarPistasBy);
+            // Esperamos hasta que el botón esté deshabilitado.
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
 
-            return !_driver.FindElement(_reservarPistasBy).Enabled;
+            // Ignoramos posibles cambios del DOM mientras Blazor actualiza la pantalla.
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            // Comprobamos que el botón existe, está visible y está deshabilitado.
+            return wait.Until(driver =>
+            {
+                var boton = driver.FindElement(_reservarPistasBy);
+
+                return boton.Displayed && !boton.Enabled;
+            });
         }
 
         // Comprobamos que la tabla de pistas disponibles no aparece.
@@ -286,9 +301,21 @@ public bool ComprobarPrecioTotal(string precioEsperado)
 
         // Comprobamos que la tabla del carrito no aparece.
         // Esto sucede cuando el carrito está vacío.
+     
+        // Comprobamos que la tabla del carrito desaparece cuando está vacío.
         public bool ComprobarCarritoVacio()
         {
-            return _driver.FindElements(_tablaCarritoBy).Count == 0;
+            // Esperamos hasta que la tabla deje de aparecer en la página.
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            // Ignoramos posibles cambios del DOM mientras Blazor actualiza la pantalla.
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException));
+
+            // La comprobación termina cuando ya no existe la tabla.
+            return wait.Until(driver =>
+                driver.FindElements(_tablaCarritoBy).Count == 0);
         }
 
         // Comprobamos que el botón Reservar esté habilitado.
