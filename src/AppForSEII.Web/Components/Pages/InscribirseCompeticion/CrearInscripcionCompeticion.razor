@@ -1,4 +1,3 @@
-
 @* Ruta para acceder a la pantalla de creación *@
 @page "/incripciones/competiciones/crear"
 
@@ -47,21 +46,18 @@
             No has seleccionado ninguna competición.
         </div>
 
-        <button class="btn btn-primary"
-                @onclick="ModificarCompeticiones">
+        <button class="btn btn-primary" @onclick="ModificarCompeticiones">
             Volver a seleccionar competiciones
         </button>
     }
     else if (perfil != null)
     {
         @* El formulario se valida antes de ejecutar CrearInscripcion *@
-        <EditForm Model="inscripcion"
-                  OnValidSubmit="CrearInscripcion">
+        <EditForm Model="inscripcion" OnValidSubmit="CrearInscripcion">
 
             <DataAnnotationsValidator />
 
-            <ValidationSummary class="text-danger"
-                               id="erroresValidacion" />
+            <ValidationSummary class="text-danger" id="erroresValidacion" />
 
             @* Datos personales recuperados del perfil del cliente *@
             <h5 class="mt-4">Datos del cliente</h5>
@@ -94,8 +90,7 @@
 
             <div class="table-responsive">
 
-                <table class="table table-striped"
-                       id="tablaCompeticionesSeleccionadas">
+                <table class="table table-striped" id="tablaCompeticionesSeleccionadas">
 
                     <thead>
                         <tr>
@@ -125,8 +120,7 @@
                                 </td>
                                 <td>
                                     @* Guardamos los problemas físicos de esta competición *@
-                                    <InputText class="form-control"
-                                               id="@($"problemasFisicos_{competicion.IdCompeticion}")"
+                                    <InputText class="form-control" id="@($"problemasFisicos_{competicion.IdCompeticion}")"
                                                @bind-Value="competicion.ProblemasFisicos"
                                                placeholder="Indica si tienes algún problema físico" />
                                 </td>
@@ -149,10 +143,7 @@
             </p>
 
             @* Volvemos al listado sin perder las competiciones seleccionadas *@
-            <button type="button"
-                    class="btn btn-outline-primary"
-                    id="modificarCompeticiones"
-                    disabled="@guardando"
+            <button type="button" class="btn btn-outline-primary" id="modificarCompeticiones" disabled="@guardando"
                     @onclick="ModificarCompeticiones">
                 Modificar competiciones
             </button>
@@ -166,9 +157,9 @@
                 </label>
 
                 @* Generamos las opciones a partir del enum MetodoPago *@
-                <InputSelect class="form-select"
-                             id="metodoPago"
-                             @bind-Value="inscripcion.MetodoPago">
+                <InputSelect class="form-select" id="metodoPago" @bind-Value="Estado.MetodoPagoSeleccionado">
+
+                    <option value="">Seleccione un método de pago...</option>
 
                     @foreach (var metodo in Enum.GetValues<MetodoPago>())
                     {
@@ -184,18 +175,14 @@
                 </label>
 
                 @* Guardamos los datos del pago en el DTO *@
-                <InputText class="form-control"
-                           id="datosPago"
-                           @bind-Value="inscripcion.DatosPago"
+                <InputText class="form-control" id="datosPago" @bind-Value="inscripcion.DatosPago"
                            placeholder="Ej. Tarjeta terminada en 1234" />
 
                 <ValidationMessage For="@(() => inscripcion.DatosPago)" />
             </div>
 
             @* Evitamos envíos repetidos o sin competiciones *@
-            <button type="submit"
-                    class="btn btn-primary"
-                    id="guardarInscripcion"
+            <button type="submit" class="btn btn-primary" id="guardarInscripcion"
                     disabled="@(guardando || inscripcion.CompeticionesSeleccionadas.Count == 0)">
                 @(guardando ? "Guardando..." : "Guardar inscripción")
             </button>
@@ -294,13 +281,16 @@
             return;
         }
 
-        // Comprobamos que el método de pago es válido.
-        if (!Enum.IsDefined(inscripcion.MetodoPago))
+
+        // Comprobamos que se ha seleccionado un método de pago.
+        if (!Estado.MetodoPagoSeleccionado.HasValue)
         {
-            mensajeError = "El método de pago no es válido.";
+            mensajeError = "Debes seleccionar un método de pago.";
             return;
         }
 
+        // Asociamos el método seleccionado al DTO de la inscripción.
+        inscripcion.MetodoPago = Estado.MetodoPagoSeleccionado.Value;
         // Comprobamos que podemos identificar al cliente.
         if (perfil == null ||
             string.IsNullOrWhiteSpace(perfil.UserName))

@@ -400,18 +400,884 @@ namespace AppForSEII.UIT.InscribirseCompeticion
             _driver.Navigate().GoToUrl(
                 _URI + "inscripciones/competiciones/detalles?id=0");
 
+            // Esperamos a que aparezca el mensaje y obtenemos su texto.
+            string mensajeError = wait.Until(driver =>
+            {
+                try
+                {
+                    var elemento = driver.FindElement(By.Id("mensajeError"));
+
+                    return elemento.Displayed ? elemento.Text : null;
+                }
+                catch (NoSuchElementException)
+                {
+                    return null;
+                }
+                catch (StaleElementReferenceException)
+                {
+                    return null;
+                }
+            });
+
+            // Comprobamos el mensaje esperado.
+            Assert.Equal(
+                "El identificador de la inscripción no es válido.",
+                mensajeError);
+        }
+
+
+        // UC3_1: crear una inscripción mediante Bizum
+        // seleccionando varias competiciones.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC3_1_BizumVariasCompeticiones()
+        {
+            // Arrange: iniciamos sesión como cliente.
+            Precondicion_Login();
+
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            // Esperamos a que termine la autenticación.
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.LinkText("peter@uclm.es")).Displayed);
+
+            // Accedemos al listado de competiciones.
+            _driver.Navigate().GoToUrl(
+                _URI + "incripciones/competiciones");
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticiones")).Displayed);
+
+            // Act: añadimos dos competiciones al carrito.
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Baloncesto UCLM");
+
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Futbol UCLM");
+
+            // Continuamos al formulario de inscripción.
+            listarCompeticiones_PO.PulsarInscribirse();
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticionesSeleccionadas")).Displayed);
+
+            // Creamos el PageObject del formulario Create.
+            var crearPO = new CrearInscripcion_PO(
+                _driver, _output);
+
+            // Comprobamos que aparecen las dos competiciones.
+            string competiciones =
+                crearPO.ObtenerCompeticionesSeleccionadas();
+
+            Assert.Contains(
+                "Torneo de Baloncesto UCLM", competiciones);
+
+            Assert.Contains(
+                "Torneo de Futbol UCLM", competiciones);
+
+            // Comprobamos el precio total.
+            Assert.Contains(
+                "27,50", crearPO.ObtenerPrecioTotal());
+
+            // Seleccionamos Bizum.
+            crearPO.SeleccionarMetodoPago("Bizum");
+
+            // Introducimos los datos del pago.
+            crearPO.IntroducirDatosPago(
+                "Pago Bizum de prueba");
+
+
+            // Guardamos la inscripción.
+            crearPO.PulsarGuardarInscripcion();
+
+
+            // Esperamos a que se cargue la página de detalles.
+            wait.Until(driver =>
+                driver.Url.Contains(
+                    "/inscripciones/competiciones/detalles?id="));
+
+            // Esperamos a que Blazor muestre los datos de la inscripción.
+            wait.Until(driver =>
+                driver.FindElements(By.Id("metodoPago")).Count > 0 &&
+                driver.FindElement(By.Id("metodoPago")).Displayed);
+
+            // Creamos el PageObject de Details.
             var detallesPO = new DetallesInscripcion_PO(
                 _driver, _output);
 
+            // Assert: comprobamos el método de pago.
+            Assert.Equal(
+                "Bizum", detallesPO.ObtenerMetodoPago());
+
+            // Comprobamos que aparecen las dos competiciones.
+            string competicionesInscritas =
+                detallesPO.ObtenerCompeticionesInscritas();
+
+            Assert.Contains(
+                "Torneo de Baloncesto UCLM",
+                competicionesInscritas);
+
+            Assert.Contains(
+                "Torneo de Futbol UCLM",
+                competicionesInscritas);
+
+            // Comprobamos el precio total de la inscripción.
+            Assert.Contains(
+                "27,50", detallesPO.ObtenerPrecioTotal());
+        }
+
+
+        // UC3_2: crear una inscripción mediante Efectivo.
+        // Seleccionando varias competiciones.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC3_2_EfectivoVariasCompeticiones()
+        {
+            // Arrange: iniciamos sesión como cliente.
+            Precondicion_Login();
+
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            // Esperamos a que termine la autenticación.
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.LinkText("peter@uclm.es")).Displayed);
+
+            // Accedemos al listado de competiciones.
+            _driver.Navigate().GoToUrl(
+                _URI + "incripciones/competiciones");
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticiones")).Displayed);
+
+            // Act: añadimos dos competiciones al carrito.
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Baloncesto UCLM");
+
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Futbol UCLM");
+
+            // Continuamos al formulario de inscripción.
+            listarCompeticiones_PO.PulsarInscribirse();
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticionesSeleccionadas")).Displayed);
+
+            // Creamos el PageObject del formulario Create.
+            var crearPO = new CrearInscripcion_PO(
+                _driver, _output);
+
+            // Comprobamos que aparecen las dos competiciones.
+            string competiciones =
+                crearPO.ObtenerCompeticionesSeleccionadas();
+
+            Assert.Contains(
+                "Torneo de Baloncesto UCLM", competiciones);
+
+            Assert.Contains(
+                "Torneo de Futbol UCLM", competiciones);
+
+            // Comprobamos el precio total.
+            Assert.Contains(
+                "27,50", crearPO.ObtenerPrecioTotal());
+
+            // Seleccionamos Efectivo.
+            crearPO.SeleccionarMetodoPago("Efectivo");
+
+            // Introducimos los datos del pago.
+            crearPO.IntroducirDatosPago(
+                "Pago en efectivo de prueba");
+
+            // Guardamos la inscripción.
+            crearPO.PulsarGuardarInscripcion();
+
+            // Esperamos a que se cargue la página de detalles.
+            wait.Until(driver =>
+                driver.Url.Contains(
+                    "/inscripciones/competiciones/detalles?id="));
+
+            // Esperamos a que Blazor muestre los datos de la inscripción.
+            wait.Until(driver =>
+                driver.FindElements(By.Id("metodoPago")).Count > 0 &&
+                driver.FindElement(By.Id("metodoPago")).Displayed);
+
+            // Creamos el PageObject de Details.
+            var detallesPO = new DetallesInscripcion_PO(
+                _driver, _output);
+
+            // Assert: comprobamos el método de pago.
+            Assert.Equal(
+                "Efectivo", detallesPO.ObtenerMetodoPago());
+
+            // Comprobamos que aparecen las dos competiciones.
+            string competicionesInscritas =
+                detallesPO.ObtenerCompeticionesInscritas();
+
+            Assert.Contains(
+                "Torneo de Baloncesto UCLM",
+                competicionesInscritas);
+
+            Assert.Contains(
+                "Torneo de Futbol UCLM",
+                competicionesInscritas);
+
+            // Comprobamos el precio total de la inscripción.
+            Assert.Contains(
+                "27,50", detallesPO.ObtenerPrecioTotal());
+        }
+
+
+        // UC3_2: crear una inscripción mediante Efectivo
+        // seleccionando varias competiciones.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC3_3_TarjetaVariasCompeticiones()
+        {
+            // Arrange: iniciamos sesión como cliente.
+            Precondicion_Login();
+
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            // Esperamos a que termine la autenticación.
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.LinkText("peter@uclm.es")).Displayed);
+
+            // Accedemos al listado de competiciones.
+            _driver.Navigate().GoToUrl(
+                _URI + "incripciones/competiciones");
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticiones")).Displayed);
+
+            // Act: añadimos dos competiciones al carrito.
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Baloncesto UCLM");
+
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Futbol UCLM");
+
+            // Continuamos al formulario de inscripción.
+            listarCompeticiones_PO.PulsarInscribirse();
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticionesSeleccionadas")).Displayed);
+
+            // Creamos el PageObject del formulario Create.
+            var crearPO = new CrearInscripcion_PO(
+                _driver, _output);
+
+            // Comprobamos que aparecen las dos competiciones.
+            string competiciones =
+                crearPO.ObtenerCompeticionesSeleccionadas();
+
+            Assert.Contains(
+                "Torneo de Baloncesto UCLM", competiciones);
+
+            Assert.Contains(
+                "Torneo de Futbol UCLM", competiciones);
+
+            // Comprobamos el precio total.
+            Assert.Contains(
+                "27,50", crearPO.ObtenerPrecioTotal());
+
+            // Seleccionamos Tarjeta.
+            crearPO.SeleccionarMetodoPago("Tarjeta");
+
+            // Introducimos los datos del pago.
+            crearPO.IntroducirDatosPago(
+                "Pago con tarjeta de prueba");
+
+            // Guardamos la inscripción.
+            crearPO.PulsarGuardarInscripcion();
+
+            // Esperamos a que se cargue la página de detalles.
+            wait.Until(driver =>
+                driver.Url.Contains(
+                    "/inscripciones/competiciones/detalles?id="));
+
+            // Esperamos a que Blazor muestre los datos de la inscripción.
+            wait.Until(driver =>
+                driver.FindElements(By.Id("metodoPago")).Count > 0 &&
+                driver.FindElement(By.Id("metodoPago")).Displayed);
+
+            // Creamos el PageObject de Details.
+            var detallesPO = new DetallesInscripcion_PO(
+                _driver, _output);
+
+            // Assert: comprobamos el método de pago.
+            Assert.Equal(
+                "Tarjeta", detallesPO.ObtenerMetodoPago());
+
+            // Comprobamos que aparecen las dos competiciones.
+            string competicionesInscritas =
+                detallesPO.ObtenerCompeticionesInscritas();
+
+            Assert.Contains(
+                "Torneo de Baloncesto UCLM",
+                competicionesInscritas);
+
+            Assert.Contains(
+                "Torneo de Futbol UCLM",
+                competicionesInscritas);
+
+            // Comprobamos el precio total de la inscripción.
+            Assert.Contains(
+                "27,50", detallesPO.ObtenerPrecioTotal());
+        }
+
+
+        // UC3_4: crear una inscripción mediante Transferencia
+        // seleccionando varias competiciones.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC3_4_TransferenciaVariasCompeticiones()
+        {
+            // Arrange: iniciamos sesión como cliente.
+            Precondicion_Login();
+
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            // Esperamos a que termine la autenticación.
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.LinkText("peter@uclm.es")).Displayed);
+
+            // Accedemos al listado de competiciones.
+            _driver.Navigate().GoToUrl(
+                _URI + "incripciones/competiciones");
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticiones")).Displayed);
+
+            // Act: añadimos dos competiciones al carrito.
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Baloncesto UCLM");
+
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Futbol UCLM");
+
+            // Continuamos al formulario de inscripción.
+            listarCompeticiones_PO.PulsarInscribirse();
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticionesSeleccionadas")).Displayed);
+
+            // Creamos el PageObject del formulario Create.
+            var crearPO = new CrearInscripcion_PO(
+                _driver, _output);
+
+            // Comprobamos que aparecen las dos competiciones.
+            string competiciones =
+                crearPO.ObtenerCompeticionesSeleccionadas();
+
+            Assert.Contains(
+                "Torneo de Baloncesto UCLM", competiciones);
+
+            Assert.Contains(
+                "Torneo de Futbol UCLM", competiciones);
+
+            // Comprobamos el precio total.
+            Assert.Contains(
+                "27,50", crearPO.ObtenerPrecioTotal());
+
+            // Seleccionamos Transferencia.
+            crearPO.SeleccionarMetodoPago("Transferencia");
+
+            // Introducimos los datos del pago.
+            crearPO.IntroducirDatosPago(
+                "Pago en transferencia de prueba");
+
+            // Guardamos la inscripción.
+            crearPO.PulsarGuardarInscripcion();
+
+            // Esperamos a que se cargue la página de detalles.
+            wait.Until(driver =>
+                driver.Url.Contains(
+                    "/inscripciones/competiciones/detalles?id="));
+
+            // Esperamos a que Blazor muestre los datos de la inscripción.
+            wait.Until(driver =>
+                driver.FindElements(By.Id("metodoPago")).Count > 0 &&
+                driver.FindElement(By.Id("metodoPago")).Displayed);
+
+            // Creamos el PageObject de Details.
+            var detallesPO = new DetallesInscripcion_PO(
+                _driver, _output);
+
+            // Assert: comprobamos el método de pago.
+            Assert.Equal(
+                "Transferencia", detallesPO.ObtenerMetodoPago());
+
+            // Comprobamos que aparecen las dos competiciones.
+            string competicionesInscritas =
+                detallesPO.ObtenerCompeticionesInscritas();
+
+            Assert.Contains(
+                "Torneo de Baloncesto UCLM",
+                competicionesInscritas);
+
+            Assert.Contains(
+                "Torneo de Futbol UCLM",
+                competicionesInscritas);
+
+            // Comprobamos el precio total de la inscripción.
+            Assert.Contains(
+                "27,50", detallesPO.ObtenerPrecioTotal());
+        }
+
+        // UC3_5: crear una inscripción mediante Metalico
+        // seleccionando varias competiciones.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC3_5_MetalicoVariasCompeticiones()
+        {
+            // Arrange: iniciamos sesión como cliente.
+            Precondicion_Login();
+
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            // Esperamos a que termine la autenticación.
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.LinkText("peter@uclm.es")).Displayed);
+
+            // Accedemos al listado de competiciones.
+            _driver.Navigate().GoToUrl(
+                _URI + "incripciones/competiciones");
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticiones")).Displayed);
+
+            // Act: añadimos dos competiciones al carrito.
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Baloncesto UCLM");
+
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Futbol UCLM");
+
+            // Continuamos al formulario de inscripción.
+            listarCompeticiones_PO.PulsarInscribirse();
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticionesSeleccionadas")).Displayed);
+
+            // Creamos el PageObject del formulario Create.
+            var crearPO = new CrearInscripcion_PO(
+                _driver, _output);
+
+            // Comprobamos que aparecen las dos competiciones.
+            string competiciones =
+                crearPO.ObtenerCompeticionesSeleccionadas();
+
+            Assert.Contains(
+                "Torneo de Baloncesto UCLM", competiciones);
+
+            Assert.Contains(
+                "Torneo de Futbol UCLM", competiciones);
+
+            // Comprobamos el precio total.
+            Assert.Contains(
+                "27,50", crearPO.ObtenerPrecioTotal());
+
+            // Seleccionamos Metálico.
+            crearPO.SeleccionarMetodoPago("Metalico");
+
+            // Introducimos los datos del pago.
+            crearPO.IntroducirDatosPago(
+                "Pago en metálico de prueba");
+
+            // Guardamos la inscripción.
+            crearPO.PulsarGuardarInscripcion();
+
+            // Esperamos a que se cargue la página de detalles.
+            wait.Until(driver =>
+                driver.Url.Contains(
+                    "/inscripciones/competiciones/detalles?id="));
+
+            // Esperamos a que Blazor muestre los datos de la inscripción.
+            wait.Until(driver =>
+                driver.FindElements(By.Id("metodoPago")).Count > 0 &&
+                driver.FindElement(By.Id("metodoPago")).Displayed);
+
+            // Creamos el PageObject de Details.
+            var detallesPO = new DetallesInscripcion_PO(
+                _driver, _output);
+
+            // Assert: comprobamos el método de pago.
+            Assert.Equal(
+                "Metalico", detallesPO.ObtenerMetodoPago());
+
+            // Comprobamos que aparecen las dos competiciones.
+            string competicionesInscritas =
+                detallesPO.ObtenerCompeticionesInscritas();
+
+            Assert.Contains(
+                "Torneo de Baloncesto UCLM",
+                competicionesInscritas);
+
+            Assert.Contains(
+                "Torneo de Futbol UCLM",
+                competicionesInscritas);
+
+            // Comprobamos el precio total de la inscripción.
+            Assert.Contains(
+                "27,50", detallesPO.ObtenerPrecioTotal());
+        }
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC3_11_FaltaMetodoPago()
+        {
+            // Arrange: iniciamos sesión como cliente.
+            Precondicion_Login();
+
+            WebDriverWait wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            // Esperamos a que termine la autenticación.
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.LinkText("peter@uclm.es")).Displayed);
+
+            // Accedemos al listado de competiciones.
+            _driver.Navigate().GoToUrl(
+                _URI + "incripciones/competiciones");
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticiones")).Displayed);
+
+            // Añadimos dos competiciones al carrito.
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Baloncesto UCLM");
+
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Futbol UCLM");
+
+            // Accedemos al formulario de inscripción.
+            listarCompeticiones_PO.PulsarInscribirse();
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticionesSeleccionadas")).Displayed);
+
+            // Creamos el PageObject del formulario.
+            var crearPO = new CrearInscripcion_PO(
+                _driver, _output);
+
+            // Introducimos los datos del pago.
+            // No seleccionamos ningún método de pago.
+            crearPO.IntroducirDatosPago(
+                "Datos de pago para la prueba");
+
+            // Act: intentamos guardar la inscripción.
+            crearPO.PulsarGuardarInscripcion();
+
             // Esperamos a que aparezca el mensaje de error.
             wait.Until(driver =>
-                detallesPO.SeMuestraMensajeError());
+                driver.FindElements(By.Id("mensajeError")).Count > 0 &&
+                driver.FindElement(By.Id("mensajeError")).Displayed);
 
-            // Assert: comprobamos el mensaje esperado.
+            // Assert: comprobamos que se exige seleccionar un método.
             Assert.Equal(
-                "El identificador de la inscripción no es válido.",
-                detallesPO.ObtenerMensajeError());
+                "Debes seleccionar un método de pago.",
+                crearPO.ObtenerMensajeError());
+
+            // Comprobamos que seguimos en el formulario.
+            Assert.Contains(
+                "/incripciones/competiciones/crear",
+                _driver.Url);
         }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC3_12_FaltanDatosDelPago()
+        {
+            // Arrange: iniciamos sesión como cliente.
+            Precondicion_Login();
+
+            WebDriverWait wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            // Esperamos a que termine la autenticación.
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.LinkText("peter@uclm.es")).Displayed);
+
+            // Accedemos al listado de competiciones.
+            _driver.Navigate().GoToUrl(
+                _URI + "incripciones/competiciones");
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticiones")).Displayed);
+
+            // Añadimos dos competiciones al carrito.
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Baloncesto UCLM");
+
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Futbol UCLM");
+
+            // Accedemos al formulario de inscripción.
+            listarCompeticiones_PO.PulsarInscribirse();
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticionesSeleccionadas")).Displayed);
+
+            // Creamos el PageObject del formulario.
+            var crearPO = new CrearInscripcion_PO(
+                _driver, _output);
+
+            // Seleccionamos Bizum.
+            crearPO.SeleccionarMetodoPago("Bizum");
+
+            // Dejamos los datos del pago vacíos.
+            // Act: intentamos guardar la inscripción.
+            crearPO.PulsarGuardarInscripcion();
+
+            // Esperamos a que Blazor muestre el error de validación.
+            wait.Until(driver =>
+                !string.IsNullOrWhiteSpace(
+                    driver.FindElement(By.Id("erroresValidacion")).Text));
+
+            // Comprobamos que se exige introducir los datos del pago.
+            Assert.Contains(
+                "DatosPago",
+                crearPO.ObtenerErroresValidacion());
+
+
+            // Comprobamos que seguimos en el formulario.
+            Assert.Contains(
+                "/incripciones/competiciones/crear",
+                _driver.Url);
+        }
+
+        // UC3_13: crear una inscripción dejando vacías
+        // las observaciones sobre problemas físicos.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC3_13_ObservacionesFisicasVacias()
+        {
+            // Arrange: iniciamos sesión como cliente.
+            Precondicion_Login();
+
+            WebDriverWait wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            // Esperamos a que termine la autenticación.
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.LinkText("peter@uclm.es")).Displayed);
+
+            // Accedemos al listado de competiciones.
+            _driver.Navigate().GoToUrl(
+                _URI + "incripciones/competiciones");
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticiones")).Displayed);
+
+            // Añadimos una competición al carrito.
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Baloncesto UCLM");
+
+            // Accedemos al formulario de inscripción.
+            listarCompeticiones_PO.PulsarInscribirse();
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticionesSeleccionadas")).Displayed);
+
+            // Creamos el PageObject del formulario.
+            var crearPO = new CrearInscripcion_PO(
+                _driver, _output);
+
+            // Dejamos las observaciones físicas vacías.
+            // No escribimos nada en el campo problemasFisicos.
+
+            // Seleccionamos Bizum.
+            crearPO.SeleccionarMetodoPago("Bizum");
+
+            // Introducimos los datos del pago.
+            crearPO.IntroducirDatosPago(
+                "Pago Bizum de prueba");
+
+            // Guardamos la inscripción.
+            crearPO.PulsarGuardarInscripcion();
+
+            // Esperamos a que se cargue la página de detalles.
+            wait.Until(driver =>
+                driver.Url.Contains(
+                    "/inscripciones/competiciones/detalles?id="));
+
+            // Esperamos a que Blazor muestre los datos.
+            wait.Until(driver =>
+                driver.FindElements(
+                    By.Id("metodoPago")).Count > 0 &&
+                driver.FindElement(
+                    By.Id("metodoPago")).Displayed);
+
+            // Creamos el PageObject de Details.
+            var detallesPO = new DetallesInscripcion_PO(
+                _driver, _output);
+
+            // Assert: comprobamos que aparece la competición.
+            Assert.Contains(
+                "Torneo de Baloncesto UCLM",
+                detallesPO.ObtenerCompeticionesInscritas());
+
+            // Comprobamos que las observaciones están vacías.
+            Assert.Contains(
+                "Sin observaciones",
+                detallesPO.ObtenerCompeticionesInscritas());
+
+            // Comprobamos el método de pago.
+            Assert.Equal(
+                "Bizum",
+                detallesPO.ObtenerMetodoPago());
+        }
+
+        // UC3_14: modificar las competiciones conservando los datos introducidos.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC3_14_ModificarCompeticionesConservandoDatos()
+        {
+            // Arrange: iniciamos sesión como cliente.
+            Precondicion_Login();
+
+            WebDriverWait wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            // Esperamos a que termine la autenticación.
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.LinkText("peter@uclm.es")).Displayed);
+
+            // Accedemos al listado de competiciones.
+            _driver.Navigate().GoToUrl(
+                _URI + "incripciones/competiciones");
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticiones")).Displayed);
+
+            // Añadimos dos competiciones.
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Baloncesto UCLM");
+
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Futbol UCLM");
+
+            // Accedemos al formulario de inscripción.
+            listarCompeticiones_PO.PulsarInscribirse();
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticionesSeleccionadas")).Displayed);
+
+            var crearPO = new CrearInscripcion_PO(
+                _driver, _output);
+
+            // Introducimos los datos del pago.
+            crearPO.SeleccionarMetodoPago("Bizum");
+
+            crearPO.IntroducirDatosPago(
+                "Pago Bizum de prueba");
+
+            // Volvemos al listado para modificar las competiciones.
+            crearPO.PulsarModificarCompeticiones();
+
+            wait.Until(driver =>
+                driver.Url.Contains("/incripciones/competiciones")
+                && !driver.Url.Contains("/crear"));
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticiones")).Displayed);
+
+            // Añadimos una tercera competición.
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Tenis UCLM");
+
+            // Volvemos al formulario de inscripción.
+            listarCompeticiones_PO.PulsarInscribirse();
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticionesSeleccionadas")).Displayed);
+
+            // Comprobamos que se conservan las tres competiciones.
+            string competiciones =
+                crearPO.ObtenerCompeticionesSeleccionadas();
+
+            Assert.Contains("Torneo de Baloncesto UCLM", competiciones);
+            Assert.Contains("Torneo de Futbol UCLM", competiciones);
+            Assert.Contains("Torneo de Tenis UCLM", competiciones);
+
+            // Comprobamos que se conserva el método de pago.
+            Assert.Equal("Bizum", crearPO.ObtenerMetodoPago());
+
+            // Comprobamos que se conservan los datos del pago.
+            Assert.Equal(
+                "Pago Bizum de prueba",
+                crearPO.ObtenerDatosPago());
+        }
+
+
 
     }
 }
