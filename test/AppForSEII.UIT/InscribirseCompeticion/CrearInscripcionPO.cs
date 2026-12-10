@@ -20,6 +20,11 @@ namespace AppForSEII.UIT.InscribirseCompeticion
         private By _precioTotalBy = By.Id("precioTotal");
         private By _erroresValidacionBy = By.Id("erroresValidacion");
         private By _modificarCompeticionesBy = By.Id("modificarCompeticiones");
+        private By _nombreBy = By.Id("nombre");
+        private By _apellidosBy = By.Id("apellidos");
+        private By _dniBy = By.Id("dni");
+        private By _emailBy = By.Id("email");
+        private By _telefonoBy = By.Id("telefono");
 
         public CrearInscripcion_PO(
             IWebDriver driver,
@@ -155,7 +160,38 @@ namespace AppForSEII.UIT.InscribirseCompeticion
 
             _driver.FindElement(_modificarCompeticionesBy).Click();
         }
+        // Devuelve el nombre del cliente.
+        // Devuelve el nombre del cliente.
+        public string ObtenerNombre()
+        {
+            WaitForBeingVisible(_nombreBy);
+            return _driver.FindElement(_nombreBy).Text;
+        }
 
+        // Devuelve los apellidos del cliente.
+        public string ObtenerApellidos()
+        {
+            WaitForBeingVisible(_apellidosBy);
+            return _driver.FindElement(_apellidosBy).Text;
+        }
+
+        public string ObtenerDNI()
+        {
+            WaitForBeingVisible(_dniBy);
+            return _driver.FindElement(_dniBy).Text;
+        }
+
+        public string ObtenerEmail()
+        {
+            WaitForBeingVisible(_emailBy);
+            return _driver.FindElement(_emailBy).Text;
+        }
+
+        public string ObtenerTelefono()
+        {
+            WaitForBeingVisible(_telefonoBy);
+            return _driver.FindElement(_telefonoBy).Text;
+        }
 
 
     }
