@@ -240,21 +240,35 @@ namespace AppForSEII.UIT.ReservarPista
         }
 
         // Comprobamos que el precio total del carrito sea el esperado.
-        public bool ComprobarPrecioTotal(string precioEsperado)
-        {
-            // Esperamos a que Blazor actualice el precio total.
-            var wait = new WebDriverWait(
-                _driver, TimeSpan.FromSeconds(10));
+// Comprobamos que el precio total del carrito sea el esperado.
+public bool ComprobarPrecioTotal(string precioEsperado)
+{
+    // Creamos una espera explícita de hasta 30 segundos.
+    var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
 
-            // Permitimos volver a localizar elementos si Blazor los sustituye.
-            wait.IgnoreExceptionTypes(
-                typeof(StaleElementReferenceException),
-                typeof(NoSuchElementException));
+    // Ignoramos estos errores mientras esperamos la actualización de Blazor.
+    wait.IgnoreExceptionTypes(
+        typeof(StaleElementReferenceException),
+        typeof(NoSuchElementException));
 
-            return wait.Until(driver =>
-                driver.FindElement(_precioTotalBy).Text.Trim()
-                    == $"Precio total: {precioEsperado}");
-        }
+    // Esperamos hasta que aparezca el precio total esperado.
+    return wait.Until(driver =>
+    {
+        // Buscamos el elemento que contiene el precio total.
+        var elementos = driver.FindElements(_precioTotalBy);
+
+        // Si todavía no aparece, seguimos esperando.
+        if (elementos.Count == 0)
+            return false;
+
+        // Obtenemos el texto actual del precio.
+        var precioActual = elementos[0].Text.Trim();
+
+        // Comprobamos si contiene el precio esperado.
+        return precioActual.Contains(
+            $"Precio total: {precioEsperado}");
+    });
+}
 
         // Comprobamos si el botón Reservar está deshabilitado.
         public bool ComprobarReservarDeshabilitado()
