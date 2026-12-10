@@ -496,14 +496,30 @@ namespace AppForSEII.UIT.ReservarPista
             // Arrange: iniciamos sesión con Elena, que tiene el rol Administrator.
             Perform_login("elena@uclm.es", "Password1234%");
 
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            // Esperamos a que se complete la autenticación.
+            wait.Until(driver =>
+                driver.FindElement(By.LinkText("elena@uclm.es")).Displayed);
+
             // Act: intentamos acceder a la página de reservar pistas.
-            _driver.Navigate().GoToUrl(_URI + "reservas/pistas");
+            _driver.Navigate().GoToUrl(
+                _URI + "reservas/pistas");
 
-            // Assert: comprobamos que no podemos acceder a la página.
-            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
-
+            // Assert: comprobamos que se deniega el acceso.
             Assert.True(wait.Until(driver =>
-                driver.Url.Contains("AccessDenied")));
+                new Uri(driver.Url).AbsolutePath.Equals(
+                    "/Account/AccessDenied",
+                    StringComparison.OrdinalIgnoreCase)));
+
+            // Comprobamos que aparece el mensaje de acceso denegado.
+            Assert.Contains("Access denied",
+                _driver.FindElement(By.TagName("body")).Text);
         }
     }
 }
