@@ -202,5 +202,45 @@ namespace AppForSEII.UIT.InscribirseCompeticion
             WaitForBeingClickable(_inscribirseBy);
             _driver.FindElement(_inscribirseBy).Click();
         }
+
+
+        // Comprueba si el botón de añadir una competición está deshabilitado.
+        public bool CompeticionEstaAnadida(string nombre)
+        {
+            var filas = _driver.FindElements(
+                By.CssSelector("#tablaCompeticiones tbody tr"));
+
+            foreach (var fila in filas)
+            {
+                string nombreFila = fila.FindElement(
+                    By.XPath("./td[1]")).Text.Trim();
+
+                if (nombreFila == nombre)
+                {
+                    var boton = fila.FindElement(
+                        By.CssSelector("button[id^='anadirCompeticion_']"));
+
+                    return !boton.Enabled
+                        && boton.Text.Trim() == "Añadida";
+                }
+            }
+
+            throw new NoSuchElementException(
+                "No se ha encontrado la competición: " + nombre);
+        }
+
+        // Cuenta cuántas veces aparece una competición en el carrito.
+        public int ContarCompeticionEnCarrito(string nombre)
+        {
+            MostrarCarrito();
+
+            var elementos = _driver.FindElements(
+                By.CssSelector("#carritoCompeticiones > div"));
+
+            return elementos.Count(elemento =>
+                elemento.FindElement(By.TagName("span"))
+                    .Text.StartsWith(nombre));
+        }
+
     }
 }

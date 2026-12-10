@@ -377,55 +377,6 @@ namespace AppForSEII.UIT.InscribirseCompeticion
                 mensajeError);
         }
 
-        // Comprobamos que se muestra un error cuando el identificador no es válido.
-        [Fact]
-        [Trait("LevelTesting", "Functional Testing")]
-        public void ConsultarInscripcionConIdInvalido()
-        {
-            // Arrange: iniciamos sesión como cliente.
-            Precondicion_Login();
-
-            var wait = new WebDriverWait(
-                _driver, TimeSpan.FromSeconds(30));
-
-            wait.IgnoreExceptionTypes(
-                typeof(StaleElementReferenceException),
-                typeof(NoSuchElementException));
-
-            // Esperamos a que termine la autenticación.
-            wait.Until(driver =>
-                driver.FindElement(By.LinkText("peter@uclm.es")).Displayed);
-
-            // Act: consultamos con un identificador igual a cero.
-            _driver.Navigate().GoToUrl(
-                _URI + "inscripciones/competiciones/detalles?id=0");
-
-            // Esperamos a que aparezca el mensaje y obtenemos su texto.
-            string mensajeError = wait.Until(driver =>
-            {
-                try
-                {
-                    var elemento = driver.FindElement(By.Id("mensajeError"));
-
-                    return elemento.Displayed ? elemento.Text : null;
-                }
-                catch (NoSuchElementException)
-                {
-                    return null;
-                }
-                catch (StaleElementReferenceException)
-                {
-                    return null;
-                }
-            });
-
-            // Comprobamos el mensaje esperado.
-            Assert.Equal(
-                "El identificador de la inscripción no es válido.",
-                mensajeError);
-        }
-
-
         // UC3_1: crear una inscripción mediante Bizum
         // seleccionando varias competiciones.
         [Fact]
@@ -1276,6 +1227,247 @@ namespace AppForSEII.UIT.InscribirseCompeticion
                 "Pago Bizum de prueba",
                 crearPO.ObtenerDatosPago());
         }
+
+
+        // UC3_15: comprobar que no se puede añadir dos veces
+        // la misma competición al carrito.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC3_15_AgregarCompeticionDuplicada()
+        {
+            // Arrange: iniciamos sesión como cliente.
+            Precondicion_Login();
+
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.LinkText("peter@uclm.es")).Displayed);
+
+            // Accedemos al listado de competiciones.
+            _driver.Navigate().GoToUrl(
+                _URI + "incripciones/competiciones");
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticiones")).Displayed);
+
+            // Act: añadimos Baloncesto UCLM al carrito.
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Baloncesto UCLM");
+
+            // Esperamos a que Blazor actualice el botón.
+            wait.Until(driver =>
+                listarCompeticiones_PO.CompeticionEstaAnadida(
+                    "Torneo de Baloncesto UCLM"));
+
+            // Assert: el carrito debe contenerla una sola vez.
+            Assert.Equal(
+                1,
+                listarCompeticiones_PO.ContarCompeticionEnCarrito(
+                    "Torneo de Baloncesto UCLM"));
+
+            // Comprobamos que el botón ya no permite añadirla.
+            Assert.True(
+                listarCompeticiones_PO.CompeticionEstaAnadida(
+                    "Torneo de Baloncesto UCLM"));
+        }
+
+        // UC3_16: aplicar simultáneamente los filtros de lugar y deporte.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC3_16_FiltrarPorLugarYTipoDeporte()
+        {
+            // Arrange: iniciamos sesión como cliente.
+            Precondicion_Login();
+
+            WebDriverWait wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.LinkText("peter@uclm.es")).Displayed);
+
+            // Accedemos al listado de competiciones.
+            _driver.Navigate().GoToUrl(
+                _URI + "incripciones/competiciones");
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticiones")).Displayed);
+
+            // Act: aplicamos los dos filtros a la vez.
+            listarCompeticiones_PO.FiltrarCompeticiones(
+                "Pabellón Universitario",
+                "Baloncesto");
+
+            // Assert: debe aparecer únicamente la competición esperada.
+            Assert.True(
+                listarCompeticiones_PO.ComprobarFiltroPorLugar(
+                    "Pabellón Universitario",
+                    "Torneo de Baloncesto UCLM"));
+
+            Assert.True(
+                listarCompeticiones_PO.ComprobarFiltroPorTipoDeporte(
+                    "Baloncesto",
+                    "Torneo de Baloncesto UCLM"));
+        }
+
+
+        // UC3_17: comprobar que los datos del perfil del cliente
+        // aparecen correctamente en el formulario de inscripción.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC3_17_DatosPerfilClienteCorrectos()
+        {
+            // Arrange: iniciamos sesión como cliente.
+            Precondicion_Login();
+
+            WebDriverWait wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            // Esperamos a que termine la autenticación.
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.LinkText("peter@uclm.es")).Displayed);
+
+            // Accedemos al listado de competiciones.
+            _driver.Navigate().GoToUrl(
+                _URI + "incripciones/competiciones");
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticiones")).Displayed);
+
+            // Añadimos una competición al carrito.
+            listarCompeticiones_PO.AgregarCompeticion(
+                "Torneo de Baloncesto UCLM");
+
+            // Accedemos al formulario de inscripción.
+            listarCompeticiones_PO.PulsarInscribirse();
+
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.Id("tablaCompeticionesSeleccionadas")).Displayed);
+
+            // Creamos el PageObject del formulario.
+            var crearPO = new CrearInscripcion_PO(
+                _driver, _output);
+
+            // Assert: comprobamos que los datos del perfil aparecen.
+            Assert.Equal("Peter", crearPO.ObtenerNombre());
+            Assert.Equal("Jackson", crearPO.ObtenerApellidos());
+            Assert.False(string.IsNullOrWhiteSpace(crearPO.ObtenerDNI()));
+            Assert.Equal("peter@uclm.es", crearPO.ObtenerEmail());
+            Assert.False(string.IsNullOrWhiteSpace(crearPO.ObtenerTelefono()));
+        }
+        // Comprobamos que se muestra un error cuando el identificador no es válido.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC3_18_ConsultarInscripcionConIdInvalido()
+        {
+            // Arrange: iniciamos sesión como cliente.
+            Precondicion_Login();
+
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            // Esperamos a que termine la autenticación.
+            wait.Until(driver =>
+                driver.FindElement(By.LinkText("peter@uclm.es")).Displayed);
+
+            // Act: consultamos con un identificador igual a cero.
+            _driver.Navigate().GoToUrl(
+                _URI + "inscripciones/competiciones/detalles?id=0");
+
+            // Esperamos a que aparezca el mensaje y obtenemos su texto.
+            string mensajeError = wait.Until(driver =>
+            {
+                try
+                {
+                    var elemento = driver.FindElement(By.Id("mensajeError"));
+
+                    return elemento.Displayed ? elemento.Text : null;
+                }
+                catch (NoSuchElementException)
+                {
+                    return null;
+                }
+                catch (StaleElementReferenceException)
+                {
+                    return null;
+                }
+            });
+
+            // Comprobamos el mensaje esperado.
+            Assert.Equal(
+                "El identificador de la inscripción no es válido.",
+                mensajeError);
+        }
+
+
+        // UC3_19: comprobar que no se muestran competiciones
+        // cuando todas se encuentran sin plazas disponibles.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC3_19_CompeticionSinPlazasDisponibles()
+        {
+            // Arrange: iniciamos sesión como cliente.
+            Precondicion_Login();
+
+            WebDriverWait wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            // Esperamos a que termine la autenticación.
+            wait.Until(driver =>
+                driver.FindElement(
+                    By.LinkText("peter@uclm.es")).Displayed);
+
+            // Accedemos al listado de competiciones.
+            _driver.Navigate().GoToUrl(
+                _URI + "incripciones/competiciones");
+
+            // Esperamos a que aparezca el mensaje de que no hay competiciones.
+            wait.Until(driver =>
+            {
+                try
+                {
+                    return driver.FindElement(By.Id("mensajeError")).Text ==
+                        "No hay competiciones disponibles con esos criterios.";
+                }
+                catch (StaleElementReferenceException)
+                {
+                    return false;
+                }
+            });
+
+            // Assert: comprobamos el mensaje esperado.
+            Assert.Equal(
+                "No hay competiciones disponibles con esos criterios.",
+                _driver.FindElement(By.Id("mensajeError")).Text);
+
+            // Comprobamos que no se muestra ninguna tabla de competiciones.
+            Assert.Empty(
+                _driver.FindElements(By.Id("tablaCompeticiones")));
+        }
+
 
 
 
