@@ -13,7 +13,7 @@
 @inject AuthenticationStateProvider Auth
 
 @* solo permitimos el acceso a usuarios autenticados (igual que en ListarMaterialesParaAlquilar) *@
-@attribute [Authorize]
+@attribute [Authorize(Roles = "Customer")]
 
 <PageTitle>Detalles del alquiler</PageTitle>
 

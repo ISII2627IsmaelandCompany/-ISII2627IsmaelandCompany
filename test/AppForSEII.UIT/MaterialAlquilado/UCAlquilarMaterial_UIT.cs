@@ -10,7 +10,7 @@ namespace AppForSEII.UIT.AlquilarMaterial
 {
     public class UCAlquilarMaterial_UIT : UC_UIT
     {
-        // datos reales actuales en la db
+        // Datos reales actuales en la BD (dbo.Materials)
         private const int materialId1 = 1;
         private const string materialNombre1 = "Balon de baloncesto";
         private const string materialTipo1 = "Balones";
@@ -29,47 +29,60 @@ namespace AppForSEII.UIT.AlquilarMaterial
         private const string materialPrecio3 = "5,00 €";
         private const string materialStock3 = "8";
 
-
         private ListarMaterialesParaAlquilar_PO listMateriales;
+        private DetallesMaterialAlquilado_PO detallesAlquiler;
 
         public UCAlquilarMaterial_UIT(ITestOutputHelper output) : base(output)
         {
             listMateriales = new ListarMaterialesParaAlquilar_PO(_driver, _output);
+            detallesAlquiler = new DetallesMaterialAlquilado_PO(_driver, _output);
         }
 
         private void Precondition_perform_login()
         {
-            // usuario con rol customer
+            // Usuario con rol Customer en SeedData.cs
             Perform_login("peter@uclm.es", "OtherPass12$");
+        }
+
+        private void EsperarAutenticacionCliente()
+        {
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            wait.Until(driver =>
+                driver.FindElement(By.LinkText("peter@uclm.es")).Displayed);
         }
 
         private void InitialStepsForAlquilarMaterial_UIT()
         {
             Precondition_perform_login();
+            EsperarAutenticacionCliente();
 
             var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
             wait.IgnoreExceptionTypes(
                 typeof(StaleElementReferenceException),
                 typeof(NoSuchElementException));
 
-            // esperamos a que se complete la autenticación del cliente
-            wait.Until(driver =>
-                driver.FindElement(By.LinkText("peter@uclm.es")).Displayed);
-
             _driver.Navigate().GoToUrl(_URI + "materialalquilado/listarmaterialesparaalquilar");
 
-            // esperamos a que el campo preciomax sea visible ignorando rerenderizados de blazor
             wait.Until(driver =>
                 driver.FindElement(By.Id("precioMax")).Displayed);
 
+            // Margen para que SignalR estabilice el circuito inicial antes de interactuar
             System.Threading.Thread.Sleep(1500);
         }
+
+
+        // PRUEBAS FUNCIONALES DEL SELECT
+
 
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void UC_AF0_FiltradoPorPrecioMax()
         {
-            // Arrange: filtrando por preciomax = 3 solo debe salir el Balon de baloncesto 3€
+            // Arrange: filtrando por precioMax = 3 solo debe salir el Balon de baloncesto 3€
             var expectedMateriales = new List<string[]>
             {
                 new string[] { materialNombre1, materialPrecio1, materialStock1 }
@@ -87,7 +100,7 @@ namespace AppForSEII.UIT.AlquilarMaterial
         [Trait("LevelTesting", "Functional Testing")]
         public void UC_AF0_FiltradoPorTipoMaterial()
         {
-            // Arrange: filtrando por "Raquetas" solo sale la raqueta de tenis
+            // Arrange: filtrando por "Raquetas" solo sale la Raqueta de tenis
             var expectedMateriales = new List<string[]>
             {
                 new string[] { materialNombre3, materialPrecio3, materialStock3 }
@@ -105,7 +118,7 @@ namespace AppForSEII.UIT.AlquilarMaterial
         [Trait("LevelTesting", "Functional Testing")]
         public void UC_AF0_ListadoSinFiltros()
         {
-            // Arrange: el controlador ordena por nombre ascendente
+            // Arrange: El controlador ordena por Nombre ascendente
             var expectedMateriales = new List<string[]>
             {
                 new string[] { materialNombre1, materialPrecio1, materialStock1 },
@@ -158,7 +171,7 @@ namespace AppForSEII.UIT.AlquilarMaterial
         public void UC_AF1_MaterialSinStockNoDisponible()
         {
             // Arrange: antes de ejecutar la prueba utilizamos el script
-            // dbo.Materials.Cantidad0.sql para dejar sin stock
+            // dbo.Materials.Cantidad0.sql se ejecuta y se pone a 0 el stock
 
             // Act
             InitialStepsForAlquilarMaterial_UIT();
@@ -168,8 +181,8 @@ namespace AppForSEII.UIT.AlquilarMaterial
             Assert.True(listMateriales.CheckBotonAnadirDeshabilitado(materialId1),
                 "El botón Añadir debería estar deshabilitado cuando el stock es 0.");
 
-            // después de ejecutar esta prueba debemos volver a preparar
-            // los datos mediante el script dbo.Materials.CantidadRestaurar.sql para devolver el stock
+            // Después de ejecutar esta prueba debemos volver a preparar
+            // los datos mediante el script dbo.Materials.CantidadRestaurar.sql vuelve a ponerse a 10
         }
 
         [Fact]
@@ -190,7 +203,7 @@ namespace AppForSEII.UIT.AlquilarMaterial
         [Trait("LevelTesting", "Functional Testing")]
         public void UC_AF4_ModificarCarritoYActualizarPrecio()
         {
-            // Arrange: 2 Balones de baloncesto 2 x 3 = 6 € + 1 Raqueta 5€ -> eliminamos Raqueta = 6,00 €
+            // Arrange: 2 Balones de baloncesto 2 x 3€ = 6€ + 1 Raqueta 5€, eliminamos Raqueta y entonces el total: 6€
             string precioTotalEsperado = "6,00 €";
 
             // Act
@@ -203,5 +216,161 @@ namespace AppForSEII.UIT.AlquilarMaterial
             Assert.True(listMateriales.CheckPrecioTotalCarrito(precioTotalEsperado),
                 $"El precio total del carrito debería haberse actualizado a {precioTotalEsperado}.");
         }
+        
+
+        // PRUEBAS FUNCIONALES DEL DETAILS
+        
+        
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_FB_DetallesAlquiler()
+        {
+            // Arrange: Datos reales del alquiler con idalquiler = 1 en la db
+            int idAlquiler = 1;
+            var materialesEsperados = new List<string[]>
+            {
+                new string[]
+                {
+                    "Balon de baloncesto",
+                    "Balones",
+                    "Baloncesto",
+                    "2",
+                    "6,00 €"
+                },
+                new string[]
+                {
+                    "Raqueta de tenis",
+                    "Raquetas",
+                    "Tenis",
+                    "1",
+                    "5,00 €"
+                }
+            };
+
+            // Act
+            Precondition_perform_login();
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+            wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException), typeof(NoSuchElementException));
+            wait.Until(driver => driver.FindElement(By.LinkText("peter@uclm.es")).Displayed);
+
+            _driver.Navigate().GoToUrl(_URI + $"materialalquilado/detalles?id={idAlquiler}");
+            System.Threading.Thread.Sleep(1500);
+
+            // Assert
+            Assert.True(
+                detallesAlquiler.ComprobarDetallesAlquiler(
+                    "Peter",
+                    "Jackson",
+                    "00000001R",
+                    "peter@uclm.es",
+                    "600000003",
+                    idAlquiler,
+                    new DateTime(2026, 11, 10),
+                    "Tarjeta",
+                    3,
+                    "11,00 €"),
+                "Los datos generales o del cliente en el detalle del alquiler no coinciden.");
+
+            Assert.True(
+                detallesAlquiler.ComprobarMaterialesAlquilados(materialesEsperados),
+                "Los materiales mostrados en el detalle del alquiler no coinciden.");
+        }
+
+
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_Details_IdInvalido()
+        {
+            // Arrange
+            string errorEsperado = "El identificador del alquiler no es válido.";
+
+            // Act
+            Precondition_perform_login();
+            EsperarAutenticacionCliente();
+
+            _driver.Navigate().GoToUrl(_URI + "materialalquilado/detalles?id=0");
+            System.Threading.Thread.Sleep(1000);
+
+            // Assert
+            Assert.Equal(errorEsperado, detallesAlquiler.GetMensajeError());
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_Details_AlquilerNoExiste()
+        {
+            // Arrange
+            string errorEsperado = "No existe el alquiler o no tienes autorización para consultarlo.";
+
+            // Act
+            Precondition_perform_login();
+            EsperarAutenticacionCliente();
+
+            _driver.Navigate().GoToUrl(_URI + "materialalquilado/detalles?id=9999");
+            System.Threading.Thread.Sleep(1000);
+
+            // Assert
+            Assert.Equal(errorEsperado, detallesAlquiler.GetMensajeError());
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_Details_UsuarioNoAutenticado()
+        {
+            // Act: intentamos acceder sin iniciar sesion
+            _driver.Navigate().GoToUrl(_URI + "materialalquilado/detalles?id=1");
+
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+
+            // Assert: redirige al login
+            Assert.True(wait.Until(driver =>
+                new Uri(driver.Url).AbsolutePath.Equals("/Account/Login", StringComparison.OrdinalIgnoreCase)));
+        }
+        
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_Details_SinParametroId()
+        {
+            // Arrange
+            string errorEsperado = "El identificador del alquiler no es válido.";
+
+            // Act: accedemos a /materialalquilado/detalles sin ?id=...
+            Precondition_perform_login();
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+            wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException), typeof(NoSuchElementException));
+            wait.Until(driver => driver.FindElement(By.LinkText("peter@uclm.es")).Displayed);
+
+            _driver.Navigate().GoToUrl(_URI + "materialalquilado/detalles");
+            System.Threading.Thread.Sleep(1000);
+
+            // Assert
+            Assert.Equal(errorEsperado, detallesAlquiler.GetMensajeError());
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_Details_UsuarioNoCliente()
+        {
+            // Arrange: iniciamos sesion como administrador (sin rol Customer)
+            Perform_login("elena@uclm.es", "Password1234%");
+
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+            wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException), typeof(NoSuchElementException));
+            wait.Until(driver => driver.FindElement(By.LinkText("elena@uclm.es")).Displayed);
+
+            // Act: intentamos acceder al Details de un alquiler
+            _driver.Navigate().GoToUrl(_URI + "materialalquilado/detalles?id=1");
+            System.Threading.Thread.Sleep(1000);
+
+            // Assert: si la pagina solo exige [Authorize], mostrara el error de propietario;
+            // si restringe por rol Customer, envia a AccessDenied.
+            bool denegadoPorRol = new Uri(_driver.Url).AbsolutePath.Equals("/Account/AccessDenied", StringComparison.OrdinalIgnoreCase);
+            bool denegadoPorPropietario = _driver.PageSource.Contains("No existe el alquiler o no tienes autorización para consultarlo.");
+
+            Assert.True(denegadoPorRol || denegadoPorPropietario,
+                "Un usuario sin rol Customer o no propietario no debería poder ver los detalles del alquiler.");
+        }
+
     }
 }
