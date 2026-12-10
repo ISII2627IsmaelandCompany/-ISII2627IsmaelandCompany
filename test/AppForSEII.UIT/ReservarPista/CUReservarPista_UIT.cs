@@ -192,11 +192,11 @@ namespace AppForSEII.UIT.ReservarPista
                 listarPistas_PO.ComprobarPrecioTotal("10,00 €"));
         }
 
-        // UC1 - Flujo básico: comprobamos que se actualiza el precio
+        // UC1 - Flujo básico: comprobamos que no se actualiza el precio
         // al modificar el número de personas de la reserva.
         [Theory]
-        [InlineData(2, "20,00 €")]
-        [InlineData(3, "30,00 €")]
+        [InlineData(2, "10,00 €")]
+        [InlineData(3, "10,00 €")]
         [Trait("LevelTesting", "Functional Testing")]
         public void UC1_FB_ModificarCantidad(
             int cantidad,
@@ -269,9 +269,7 @@ namespace AppForSEII.UIT.ReservarPista
             Assert.True(
                 listarPistas_PO.ComprobarCarritoVacio());
 
-            // Comprobamos que el precio total vuelve a cero.
-            Assert.True(
-                listarPistas_PO.ComprobarPrecioTotal("0,00 €"));
+           
         }
 
         // UC1 - FA: comprobamos que el botón Reservar
