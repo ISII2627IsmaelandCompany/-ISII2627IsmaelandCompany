@@ -12,7 +12,7 @@
 @* inyectamos el logger para registrar los errores *@
 @inject ILogger<ListarMaterialesParaAlquilar> logger
 @* solo permitimos el acceso a usuarios autenticados *@
-@attribute [Authorize]
+@attribute [Authorize(Roles = "Customer")]
 @* el StateContainer para gestionar el carrito y conservar los materiales seleccionados *@
 @inject AppForSEII.Web.MaterialAlquiladoStateContainer Estado
 @* para poder navegar del Select al Create *@

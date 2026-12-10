@@ -216,6 +216,97 @@ namespace AppForSEII.UIT.AlquilarMaterial
             Assert.True(listMateriales.CheckPrecioTotalCarrito(precioTotalEsperado),
                 $"El precio total del carrito debería haberse actualizado a {precioTotalEsperado}.");
         }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_AF0_FiltradoCombinadoPrecioYTipo()
+        {
+            // Arrange: filtrando por precioMax = 4 y tipo = "Balones" deben salir los dos balones
+            var expectedMateriales = new List<string[]>
+            {
+                new string[] { materialNombre1, materialPrecio1, materialStock1 },
+                new string[] { materialNombre2, materialPrecio2, materialStock2 }
+            };
+
+            // Act
+            InitialStepsForAlquilarMaterial_UIT();
+            listMateriales.FiltrarMateriales("4", materialTipo1);
+
+            // Assert
+            Assert.True(listMateriales.CheckListaMateriales(expectedMateriales));
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_FB_AgregarMaterialAlCarrito()
+        {
+            // Arrange
+            string precioEsperado = "3,00 €";
+
+            // Act
+            InitialStepsForAlquilarMaterial_UIT();
+            listMateriales.SeleccionarMateriales(new List<int> { materialId1 });
+
+            // Assert: comprobamos que el precio total del carrito se actualiza a 3€
+            Assert.True(listMateriales.CheckPrecioTotalCarrito(precioEsperado),
+                $"El precio total del carrito debería ser {precioEsperado} tras añadir el material.");
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_AF3_VaciarCarrito()
+        {
+            // Act: añadimos dos materiales y pulsamos Vaciar carrito
+            InitialStepsForAlquilarMaterial_UIT();
+            listMateriales.SeleccionarMateriales(new List<int> { materialId1, materialId3 });
+            listMateriales.VaciarCarrito();
+
+            // Assert: el botón Alquilar debe volver a quedar deshabilitado
+            Assert.True(listMateriales.CheckBotonAlquilarDeshabilitado(),
+                "El botón Alquilar debería estar deshabilitado tras vaciar el carrito.");
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_Select_UsuarioNoAutenticado()
+        {
+            // Act: intentamos acceder al Select sin iniciar sesión
+            _driver.Navigate().GoToUrl(_URI + "materialalquilado/listarmaterialesparaalquilar");
+
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+
+            // Assert: redirige al login
+            Assert.True(wait.Until(driver =>
+                new Uri(driver.Url).AbsolutePath.Equals("/Account/Login", StringComparison.OrdinalIgnoreCase)));
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_Select_UsuarioNoCliente()
+        {
+            // Arrange: iniciamos sesión como administrador (sin rol Customer)
+            Perform_login("elena@uclm.es", "Password1234%");
+
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            wait.Until(driver =>
+                driver.FindElement(By.LinkText("elena@uclm.es")).Displayed);
+
+            // Act: intentamos acceder directamente al Select
+            _driver.Navigate().GoToUrl(_URI + "materialalquilado/listarmaterialesparaalquilar");
+
+            // Assert: se deniega el acceso
+            Assert.True(wait.Until(driver =>
+                new Uri(driver.Url).AbsolutePath.Equals(
+                    "/Account/AccessDenied",
+                    StringComparison.OrdinalIgnoreCase)));
+
+            Assert.Contains("Access denied",
+                _driver.FindElement(By.TagName("body")).Text);
+        }
         
 
         // PRUEBAS FUNCIONALES DEL DETAILS
