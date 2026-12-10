@@ -265,7 +265,10 @@ namespace AppForSEII.UIT.ReservarPista
             // Modificamos el número de personas.
             listarPistas_PO.CambiarCantidad(
                 "Pista de tenis", cantidad);
-
+            // Comprobamos que se ha actualizado el número de personas.
+            Assert.True(
+                listarPistas_PO.ComprobarCantidad(
+                    "Pista de tenis", cantidad));
             // Assert: comprobamos que el precio total no cambia.
             Assert.True(
                 listarPistas_PO.ComprobarPrecioTotal(precioEsperado));
@@ -444,10 +447,63 @@ namespace AppForSEII.UIT.ReservarPista
             // Assert: comprobamos que el carrito queda vacío.
             Assert.True(
                 listarPistas_PO.ComprobarCarritoVacio());
+                
 
             // Comprobamos que ya no se puede continuar con la reserva.
             Assert.True(
                 listarPistas_PO.ComprobarReservarDeshabilitado());
+        }
+
+        //UC1_FA0_SinPistasDisponibles
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC1_FA0_SinPistasDisponibles()
+        {
+            // Accedemos a la página de reservar pistas como Customer.
+            PasosIniciales();
+
+            // Comprobamos que se muestra el mensaje de que no hay pistas disponibles.
+            Assert.Equal(
+                "No hay pistas disponibles con esos criterios.",
+                listarPistas_PO.ObtenerMensajeError());
+
+            // Comprobamos que no se muestra la tabla de pistas.
+            Assert.True(listarPistas_PO.ComprobarTablaPistasAusente());
+
+            // Comprobamos que el botón Reservar está deshabilitado.
+            Assert.True(listarPistas_PO.ComprobarReservarDeshabilitado());
+        }
+        // UC1 - Precondición: comprobamos que un usuario no autenticado no puede acceder a la reserva de pistas
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC1_12_SinAutenticacion()
+        {
+            // Act: intentamos acceder directamente a la página de reservar pistas.
+            _driver.Navigate().GoToUrl(_URI + "reservas/pistas");
+
+            // Assert: comprobamos que se redirige a la página de login.
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+
+            Assert.True(wait.Until(driver =>
+                driver.Url.Contains("/Account/Login")));
+        }
+        
+        // UC1_13 - Precondición: comprobamos que un usuario que no es Customer no puede acceder a la página de reservar pistas.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC1_13_NoCustomer()
+        {
+            // Arrange: iniciamos sesión con Elena, que tiene el rol Administrator.
+            Perform_login("elena@uclm.es", "Password1234%");
+
+            // Act: intentamos acceder a la página de reservar pistas.
+            _driver.Navigate().GoToUrl(_URI + "reservas/pistas");
+
+            // Assert: comprobamos que no podemos acceder a la página.
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+
+            Assert.True(wait.Until(driver =>
+                driver.Url.Contains("AccessDenied")));
         }
     }
 }

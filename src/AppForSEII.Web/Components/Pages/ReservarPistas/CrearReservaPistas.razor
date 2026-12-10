@@ -18,6 +18,8 @@
 @inject AuthenticationStateProvider Auth
 @inject IServiceScopeFactory ScopeFactory
 @inject ILogger<CrearReservaPistas> logger
+@* solo permitimos el acceso a usuarios autenticados con rol de cliente *@
+@attribute [Authorize(Roles = "Customer")]    
 @*Solo entran los que tienen rol de cliente(Customer)*@
 @attribute [Authorize(Roles = "Customer")]
 

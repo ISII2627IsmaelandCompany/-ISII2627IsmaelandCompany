@@ -11,6 +11,8 @@
 
 @*logger para registrar errores y avisos.*@
 @inject ILogger<DetallesPistaReservada> logger
+@* solo permitimos el acceso a usuarios autenticados con rol de cliente *@
+@attribute [Authorize(Roles = "Customer")]    
 @*consultar el estado de autenticación*@
 @inject AuthenticationStateProvider Auth
 

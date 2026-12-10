@@ -167,6 +167,29 @@ namespace AppForSEII.UIT.ReservarPista
             selector.SelectByValue(cantidad.ToString());
         }
 
+        // Comprobamos que la cantidad de personas de una pista coincide con la cantidad seleccionada.
+        public bool ComprobarCantidad(
+            string nombrePista, int cantidadEsperada)
+        {
+            // Esperamos a que aparezca la tabla del carrito.
+            WaitForBeingVisible(_tablaCarritoBy);
+
+            // Obtenemos las filas del carrito.
+            var filas = _driver.FindElement(_tablaCarritoBy)
+                .FindElements(By.CssSelector("tbody tr"));
+
+            // Localizamos la pista que queremos comprobar.
+            var fila = filas.Single(f =>
+                f.FindElement(By.TagName("td")).Text == nombrePista);
+
+            // Localizamos el desplegable de cantidad.
+            var selector = new SelectElement(
+                fila.FindElement(By.CssSelector("select[id^='cantidad_']")));
+
+            // Comprobamos que el valor seleccionado es el esperado.
+            return selector.SelectedOption.GetAttribute("value")
+                == cantidadEsperada.ToString();
+        }
         // Comprobamos las opciones disponibles en el desplegable de personas.
         public bool ComprobarOpcionesCantidad(
             string nombrePista, int aforoMaximoEsperado)
@@ -269,6 +292,7 @@ public bool ComprobarPrecioTotal(string precioEsperado)
             $"Precio total: {precioEsperado}");
     });
 }
+
 
         // Comprobamos si el botón Reservar está deshabilitado.
 
