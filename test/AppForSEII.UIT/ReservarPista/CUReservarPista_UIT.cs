@@ -6,16 +6,20 @@ namespace AppForSEII.UIT.ReservarPista
     // Clase que contiene las pruebas funcionales del CU1: Reservar pista.
     public class CUReservarPista_UIT : UC_UIT
     {
-        // Page Object de la pantalla Select del CU1.
+        // Page Object de la pantalla Select y Create del CU1.
         private ListarPistas_PO listarPistas_PO;
+        private CrearReserva_PO crearReserva_PO;
 
         // Constructor que inicializa el navegador
-        // y el Page Object de la pantalla Select.
+        // y los Page Objects de las pantallas Select y Create.
         public CUReservarPista_UIT(
             ITestOutputHelper output) : base(output)
         {
             listarPistas_PO =
                 new ListarPistas_PO(_driver, _output);
+
+            crearReserva_PO =
+                new CrearReserva_PO(_driver, _output);
         }
 
         // Precondición: iniciar sesión como cliente.
@@ -72,6 +76,35 @@ namespace AppForSEII.UIT.ReservarPista
             listarPistas_PO.WaitForBeingVisible(
                 By.Id("tipoDeporte"));
         }
+
+//  *****Pasos iniciales comunes para acceder a la pantalla Create.****/
+private void PasosInicialesCreate()
+{
+    // Accedemos a la pantalla Select como Customer.
+    PasosIniciales();
+
+    // Definimos el intervalo de fechas de búsqueda.
+    var from = DateTime.Today.AddDays(1);
+    var to = DateTime.Today.AddDays(2);
+
+    // Buscamos las pistas de tenis disponibles.
+    listarPistas_PO.FiltrarPistas("Tenis", from, to);
+
+    // Añadimos la pista de tenis al carrito.
+    listarPistas_PO.AgregarPista("Pista de tenis");
+
+    // Esperamos a que el botón Reservar esté disponible.
+    listarPistas_PO.WaitForBeingClickable(
+        By.Id("reservarPistas"));
+
+    // Pulsamos el botón para acceder al Create.
+    _driver.FindElement(By.Id("reservarPistas")).Click();
+
+    // Esperamos a que se carguen los datos del cliente
+    // en la pantalla Create.
+    crearReserva_PO.WaitForBeingVisible(
+        By.Id("nombre"));
+}
 
         // -------------------------
         // PRUEBAS FUNCIONALES DEL SELECT
@@ -510,6 +543,293 @@ namespace AppForSEII.UIT.ReservarPista
             // Act: intentamos acceder a la página de reservar pistas.
             _driver.Navigate().GoToUrl(
                 _URI + "reservas/pistas");
+
+            // Assert: comprobamos que se deniega el acceso.
+            Assert.True(wait.Until(driver =>
+                new Uri(driver.Url).AbsolutePath.Equals(
+                    "/Account/AccessDenied",
+                    StringComparison.OrdinalIgnoreCase)));
+
+            // Comprobamos que aparece el mensaje de acceso denegado.
+            Assert.Contains("Access denied",
+                _driver.FindElement(By.TagName("body")).Text);
+        }
+
+//PRUEBAS CREATE *************
+
+        // UC1_14 - Flujo básico: comprobamos que aparecen
+        // los datos personales del cliente en la pantalla Create.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC1_14_DatosClienteCreate()
+        {
+            // Arrange y Act: accedemos al Create con una pista seleccionada.
+            PasosInicialesCreate();
+
+            // Assert: comprobamos que aparecen los datos del cliente
+            // que ha iniciado sesión.
+            Assert.True(
+                crearReserva_PO.ComprobarDatosCliente(
+                    "Peter",
+                    "Jackson",
+                    "00000001R",
+                    "peter@uclm.es",
+                    "600000003"));
+        }
+
+
+        // UC1_15 - Flujo básico: comprobamos que aparecen
+        // las pistas seleccionadas y el precio total en Create.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC1_15_PistasSeleccionadasCreate()
+        {
+            // Arrange y Act: accedemos al Create con una pista de tenis seleccionada.
+            PasosInicialesCreate();
+
+            // Definimos los datos esperados de la pista seleccionada.
+            var pistasEsperadas = new List<string[]>
+            {
+                new string[]
+                {
+                    "Pista de tenis",
+                    "Tenis",
+                    "1",
+                    "10,00 €"
+                }
+            };
+
+            // Assert: comprobamos que la pista aparece correctamente en la tabla.
+            Assert.True(
+                crearReserva_PO.ComprobarPistasSeleccionadas(pistasEsperadas));
+
+            // Comprobamos que el precio total de la reserva es correcto.
+            Assert.True(
+                crearReserva_PO.ComprobarPrecioTotal("10,00 €"));
+        }
+
+
+        // UC1_16 - Flujo básico: comprobamos que podemos introducir
+        // observaciones para una pista en la pantalla Create.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC1_16_ObservacionesCreate()
+        {
+            // Arrange y Act: accedemos al Create con una pista seleccionada.
+            PasosInicialesCreate();
+
+            // Definimos las observaciones que queremos introducir.
+            string observaciones = "Necesitamos vestuario.";
+
+            // Introducimos las observaciones en la pista de tenis.
+            crearReserva_PO.RellenarObservaciones(3, observaciones);
+
+            // Assert: comprobamos que las observaciones se han introducido correctamente.
+            Assert.True(
+                crearReserva_PO.ComprobarObservaciones(3, observaciones));
+        }
+
+
+        // UC1_17 - Flujo básico: comprobamos que podemos seleccionar
+        // un método de pago en la pantalla Create.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC1_17_MetodoPagoCreate()
+        {
+            // Arrange y Act: accedemos al Create con una pista seleccionada.
+            PasosInicialesCreate();
+
+            // Seleccionamos un método de pago.
+            crearReserva_PO.SeleccionarMetodoPago("Tarjeta");
+
+            // Assert: comprobamos que el método de pago seleccionado es correcto.
+            Assert.True(
+                crearReserva_PO.ComprobarMetodoPago("Tarjeta"));
+        }
+
+
+
+        // UC1_18 - Flujo alternativo: comprobamos que se conservan
+        // los datos introducidos al volver al Select y modificar las pistas.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC1_18_ConservarDatosCreate()
+        {
+            // Arrange y Act: accedemos al Create con una pista de tenis.
+            PasosInicialesCreate();
+
+            // Introducimos observaciones para la pista de tenis.
+            string observaciones = "Necesitamos vestuario.";
+            crearReserva_PO.RellenarObservaciones(3, observaciones);
+
+            // Seleccionamos el método de pago.
+            crearReserva_PO.SeleccionarMetodoPago("Tarjeta");
+
+            // Volvemos al Select para modificar las pistas.
+            crearReserva_PO.PulsarModificarPistas();
+
+            // Esperamos a que aparezca la pantalla Select.
+            listarPistas_PO.WaitForBeingVisible(By.Id("tipoDeporte"));
+
+            // Definimos el intervalo de fechas de búsqueda.
+            var from = DateTime.Today.AddDays(1);
+            var to = DateTime.Today.AddDays(2);
+
+            // Buscamos las pistas disponibles.
+            listarPistas_PO.FiltrarPistas("", from, to);
+
+            // Añadimos también la pista de fútbol.
+            listarPistas_PO.AgregarPista("Pista de futbol");
+
+            // Volvemos al Create.
+            listarPistas_PO.WaitForBeingClickable(By.Id("reservarPistas"));
+            _driver.FindElement(By.Id("reservarPistas")).Click();
+
+            // Esperamos a que se carguen los datos del formulario Create.
+            crearReserva_PO.WaitForBeingVisible(By.Id("nombre"));
+
+            // Assert: comprobamos que se conserva el método de pago.
+            Assert.True(
+                crearReserva_PO.ComprobarMetodoPago("Tarjeta"));
+
+            // Comprobamos que se conservan las observaciones de tenis.
+            Assert.True(
+                crearReserva_PO.ComprobarObservaciones(3, observaciones));
+
+            // Comprobamos que siguen apareciendo las dos pistas seleccionadas.
+            var pistasEsperadas = new List<string[]>
+            {
+                new string[] { "Pista de tenis", "Tenis", "1", "10,00 €" },
+                new string[] { "Pista de futbol", "Futbol", "1", "15,00 €" }
+            };
+
+            Assert.True(
+                crearReserva_PO.ComprobarPistasSeleccionadas(pistasEsperadas));
+
+            // Comprobamos que el precio total se ha actualizado a 25 euros.
+            Assert.True(
+                crearReserva_PO.ComprobarPrecioTotal("25,00 €"));
+        }
+
+
+        // UC1_19 - Flujo básico: comprobamos que podemos guardar
+        // una reserva con una pista seleccionada.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC1_19_GuardarReservaCreate()
+        {
+            // Arrange y Act: accedemos al Create con una pista de tenis.
+            PasosInicialesCreate();
+
+            // Seleccionamos un método de pago válido.
+            crearReserva_PO.SeleccionarMetodoPago("Tarjeta");
+
+            // Guardamos la reserva.
+            crearReserva_PO.PulsarGuardar();
+
+            // Assert: comprobamos que se navega a Details
+            // con un identificador de reserva válido.
+            Assert.True(
+                crearReserva_PO.ComprobarReservaCreada());
+        }
+
+        // UC1_20 - Flujo básico: comprobamos que podemos guardar
+        // una reserva con varias pistas seleccionadas.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC1_20_GuardarVariasPistas()
+        {
+            // Arrange y Act: accedemos al Create con una pista de tenis.
+            PasosInicialesCreate();
+
+            // Volvemos al Select para añadir otra pista.
+            crearReserva_PO.PulsarModificarPistas();
+
+            // Esperamos a que aparezca la pantalla Select.
+            listarPistas_PO.WaitForBeingVisible(By.Id("tipoDeporte"));
+
+            // Definimos el intervalo de fechas de búsqueda.
+            var from = DateTime.Today.AddDays(1);
+            var to = DateTime.Today.AddDays(2);
+
+            // Buscamos las pistas disponibles.
+            listarPistas_PO.FiltrarPistas("", from, to);
+
+            // Añadimos la pista de fútbol.
+            listarPistas_PO.AgregarPista("Pista de futbol");
+
+            // Volvemos al Create.
+            listarPistas_PO.WaitForBeingClickable(By.Id("reservarPistas"));
+            _driver.FindElement(By.Id("reservarPistas")).Click();
+
+            // Esperamos a que aparezcan los datos del cliente.
+            crearReserva_PO.WaitForBeingVisible(By.Id("nombre"));
+
+            // Comprobamos que aparecen las dos pistas seleccionadas.
+            var pistasEsperadas = new List<string[]>
+            {
+                new string[] { "Pista de tenis", "Tenis", "1", "10,00 €" },
+                new string[] { "Pista de futbol", "Futbol", "1", "15,00 €" }
+            };
+
+            Assert.True(
+                crearReserva_PO.ComprobarPistasSeleccionadas(pistasEsperadas));
+
+            // Comprobamos que el precio total es de 25 euros.
+            Assert.True(
+                crearReserva_PO.ComprobarPrecioTotal("25,00 €"));
+
+            // Seleccionamos un método de pago válido.
+            crearReserva_PO.SeleccionarMetodoPago("Tarjeta");
+
+            // Guardamos la reserva.
+            crearReserva_PO.PulsarGuardar();
+
+            // Assert: comprobamos que se navega a Details
+            // con un identificador de reserva válido.
+            Assert.True(
+                crearReserva_PO.ComprobarReservaCreada());
+        }
+        
+        // UC1_23 - Precondición: comprobamos que un usuario no autenticado
+        // no puede acceder a la pantalla de creación de reservas.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC1_23_CreateSinAutenticacion()
+        {
+            // Act: intentamos acceder directamente a la página de creación de reservas.
+            _driver.Navigate().GoToUrl(_URI + "reservas/pistas/crear");
+
+            // Assert: comprobamos que se redirige a la página de login.
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+
+            Assert.True(wait.Until(driver =>
+                driver.Url.Contains("/Account/Login")));
+        }
+
+        // UC1_24 - Precondición: comprobamos que un usuario que no es Customer
+        // no puede acceder a la pantalla de creación de reservas.
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC1_24_CreateNoCustomer()
+        {
+            // Arrange: iniciamos sesión con Elena, que tiene el rol Administrator.
+            Perform_login("elena@uclm.es", "Password1234%");
+
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            // Esperamos a que se complete la autenticación.
+            wait.Until(driver =>
+                driver.FindElement(By.LinkText("elena@uclm.es")).Displayed);
+
+            // Act: intentamos acceder a la página de creación de reservas.
+            _driver.Navigate().GoToUrl(
+                _URI + "reservas/pistas/crear");
 
             // Assert: comprobamos que se deniega el acceso.
             Assert.True(wait.Until(driver =>
