@@ -13,6 +13,8 @@
 
 @* Inyectamos el logger para registrar posibles errores *@
 @inject ILogger<ListarPistasParaReservar> logger
+@* solo permitimos el acceso a usuarios autenticados con rol de cliente *@
+@attribute [Authorize(Roles = "Customer")]    
 
 @* Solo permitimos el acceso a usuarios autenticados *@
 @attribute [Authorize]
@@ -21,7 +23,7 @@
 @inject AppForSEII.Web.PistaReservadaStateContainer Estado
 
 @*para poder navegar del select al create*@
-@inject NavigationManager Navegacion
+@inject NavigationManager Navegacion 
 
 @*titulo de la pestaña*@
 <PageTitle>Reservar pistas deportivas</PageTitle>
