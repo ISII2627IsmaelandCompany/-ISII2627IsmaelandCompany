@@ -935,6 +935,15 @@ private void PasosInicialesCreate()
             // Accedemos a los detalles de la reserva existente.
             _driver.Navigate().GoToUrl(
                 _URI + "reservas/pistas/detalles?id=1");
+            // Esperamos 3 segundos para que se cargue la página.
+            Thread.Sleep(3000);
+
+            // Mostramos la URL actual en el resultado de la prueba.
+            _output.WriteLine("URL actual: " + _driver.Url);
+
+            // Mostramos el contenido de la página para comprobar qué aparece.
+            _output.WriteLine("Contenido de la página: " +
+                _driver.FindElement(By.TagName("body")).Text);
 
             // Comprobamos los datos personales y generales de la reserva.
             detallesReserva_PO.ComprobarDetallesReserva(
