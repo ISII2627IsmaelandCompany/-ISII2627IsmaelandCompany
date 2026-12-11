@@ -30,13 +30,16 @@ namespace AppForSEII.UIT.AlquilarMaterial
         private const string materialStock3 = "8";
 
         private ListarMaterialesParaAlquilar_PO listMateriales;
+        private CrearMaterialAlquilado_PO crearAlquiler;
         private DetallesMaterialAlquilado_PO detallesAlquiler;
 
         public UCAlquilarMaterial_UIT(ITestOutputHelper output) : base(output)
         {
             listMateriales = new ListarMaterialesParaAlquilar_PO(_driver, _output);
+            crearAlquiler = new CrearMaterialAlquilado_PO(_driver, _output);
             detallesAlquiler = new DetallesMaterialAlquilado_PO(_driver, _output);
         }
+
 
         private void Precondition_perform_login()
         {
@@ -443,7 +446,7 @@ namespace AppForSEII.UIT.AlquilarMaterial
         [Trait("LevelTesting", "Functional Testing")]
         public void UC_Details_UsuarioNoCliente()
         {
-            // Arrange: iniciamos sesion como administrador (sin rol Customer)
+            // Arrange: iniciamos sesion como administrador sin ser Customer
             Perform_login("elena@uclm.es", "Password1234%");
 
             var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
@@ -461,6 +464,267 @@ namespace AppForSEII.UIT.AlquilarMaterial
 
             Assert.True(denegadoPorRol || denegadoPorPropietario,
                 "Un usuario sin rol Customer o no propietario no debería poder ver los detalles del alquiler.");
+        }
+
+        // PRUEBAS FUNCIONALES DEL CREATE
+
+        private void PasosInicialesCreate()
+        {
+            InitialStepsForAlquilarMaterial_UIT();
+            listMateriales.SeleccionarMateriales(new List<int> { materialId1 });
+            listMateriales.PulsarAlquilar();
+            crearAlquiler.EsperarCargaFormulario();
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_FB_DatosClienteCreate()
+        {
+            // Arrange
+            string nombre = "Peter";
+            string apellidos = "Jackson";
+            string dni = "00000001R";
+            string email = "peter@uclm.es";
+            string telefono = "600000003";
+
+            // Act
+            PasosInicialesCreate();
+
+            // Assert
+            Assert.True(
+                crearAlquiler.ComprobarDatosCliente(nombre, apellidos, dni, email, telefono),
+                "Los datos personales del cliente en el Create no coinciden.");
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_FB_MaterialesSeleccionadosCreate()
+        {
+            // Arrange: Balon de baloncesto 3€
+            var materialesEsperados = new List<string[]>
+            {
+                new string[]
+                {
+                    materialNombre1,
+                    materialTipo1,
+                    "Baloncesto",
+                    "3,00 €",
+                    "1",
+                    "3,00 €"
+                }
+            };
+            string precioTotalEsperado = "3,00 €";
+
+            // Act
+            PasosInicialesCreate();
+
+            // Assert
+            Assert.True(
+                crearAlquiler.ComprobarMaterialesSeleccionados(materialesEsperados),
+                "Los materiales mostrados en la tabla del Create no coinciden.");
+
+            Assert.True(
+                crearAlquiler.ComprobarPrecioTotal(precioTotalEsperado),
+                "El precio total en el Create no coincide.");
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_FA_CreateCarritoVacio()
+        {
+            // Arrange
+            string avisoEsperado = "No has seleccionado ningún material para alquilar.";
+
+            // Act: entramos directamente al Create sin pasar por el Select
+            Precondition_perform_login();
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+            wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException), typeof(NoSuchElementException));
+            wait.Until(driver => driver.FindElement(By.LinkText("peter@uclm.es")).Displayed);
+
+            _driver.Navigate().GoToUrl(_URI + "alquileres/material/crear");
+            System.Threading.Thread.Sleep(1000);
+
+            // Assert
+            Assert.Equal(avisoEsperado, crearAlquiler.GetMensajeCarritoVacio());
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_FA_CreateFechaAnteriorAHoy()
+        {
+            // Arrange
+            string errorEsperado = "La fecha de alquiler no puede ser anterior a la fecha actual.";
+            DateTime fechaPasada = DateTime.Today.AddDays(-1);
+
+            // Act
+            PasosInicialesCreate();
+            crearAlquiler.RellenarFechaAlquiler(fechaPasada);
+            crearAlquiler.PulsarFinalizarAlquiler();
+
+            // Assert
+            Assert.Equal(errorEsperado, crearAlquiler.GetMensajeError());
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_FA4_ModificarCantidadYEliminarEnCreate()
+        {
+            // Arrange: Seleccionamos Balón de baloncesto (3,00 €) y Raqueta de tenis (5,00 €)
+            InitialStepsForAlquilarMaterial_UIT();
+            listMateriales.SeleccionarMateriales(new List<int> { materialId1, materialId3 });
+            listMateriales.PulsarAlquilar();
+            crearAlquiler.EsperarCargaFormulario();
+
+            // Act: Subimos el Balón de baloncesto a 2 unidades (6,00 €) y eliminamos la Raqueta (5,00 €)
+            crearAlquiler.CambiarCantidadEnCreate(materialId1, 2);
+            crearAlquiler.EliminarMaterialEnCreate(materialId3);
+
+            // Assert: El precio total en el Create debe quedar en 6,00 €
+            Assert.True(
+                crearAlquiler.ComprobarPrecioTotal("6,00 €"),
+                "El precio total en el Create no se actualizó correctamente tras cambiar cantidad y eliminar un material.");
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_FA4_EliminarTodosLosMaterialesEnCreate()
+        {
+            // Arrange
+            string avisoEsperado = "No has seleccionado ningún material para alquilar.";
+
+            // Act: Entramos al Create con 1 material y lo eliminamos desde la tabla del Create
+            PasosInicialesCreate();
+            crearAlquiler.EliminarMaterialEnCreate(materialId1);
+
+            // Assert: Debe mostrarse el aviso de carrito vacío
+            Assert.Equal(avisoEsperado, crearAlquiler.GetMensajeCarritoVacio());
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_FA_ModificarMaterialesYConservarDatosCreate()
+        {
+            // Arrange
+            string metodoPago = "Metálico";
+            string descripcion = "Alquiler para partido amistoso";
+
+            // Act: seleccionamos Balón de baloncesto, rellenamos pago y descripción en Create
+            PasosInicialesCreate();
+            crearAlquiler.RellenarDatosAlquiler(metodoPago, descripcion);
+
+            // Volvemos al Select con Modificar materiales y añadimos la Raqueta de tenis (5,00 €)
+            crearAlquiler.PulsarModificarMateriales();
+            listMateriales.SeleccionarMateriales(new List<int> { materialId3 });
+            listMateriales.PulsarAlquilar();
+            crearAlquiler.EsperarCargaFormulario();
+
+            // Assert: se conservan los datos del formulario y el total sube a 8,00 € (3 + 5)
+            Assert.True(
+                crearAlquiler.ComprobarDatosAlquilerConservados(metodoPago, descripcion),
+                "No se conservaron el método de pago o la descripción al volver del Select.");
+
+            Assert.True(
+                crearAlquiler.ComprobarPrecioTotal("8,00 €"),
+                "El precio total no se actualizó tras añadir la raqueta.");
+        }
+
+        [Theory]
+        [InlineData("Bizum", "Bizum")]
+        [InlineData("Efectivo", "Efectivo")]
+        [InlineData("Tarjeta de crédito/débito", "Tarjeta")]
+        [InlineData("Transferencia", "Transferencia")]
+        [InlineData("Metálico", "Metalico")]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_FB_GuardarAlquilerCreate(string metodoPagoTexto, string metodoPagoDetails)
+        {
+            // Arrange
+            string descripcion = "Prueba funcional flujo completo CU2";
+
+            // Accedemos al Select y seleccionamos el alon de baloncesto
+            InitialStepsForAlquilarMaterial_UIT();
+            listMateriales.SeleccionarMateriales(new List<int> { materialId1 });
+            listMateriales.PulsarAlquilar();
+            crearAlquiler.EsperarCargaFormulario();
+
+            // Rellenamos el formulario del Create
+            crearAlquiler.RellenarDatosAlquiler(metodoPagoTexto, descripcion);
+            DateTime fechaEsperada = DateTime.Today;
+
+            // Finalizamos el alquiler
+            crearAlquiler.PulsarFinalizarAlquiler();
+
+            // Assert: comprobamos redireccion al Details con id valido
+            Assert.True(
+                crearAlquiler.ComprobarAlquilerCreado(),
+                "No se ha navegado a los detalles del alquiler creado.");
+
+            int idAlquilerCreado = int.Parse(new Uri(_driver.Url).Query.Substring(4));
+
+            Assert.True(
+                detallesAlquiler.ComprobarDetallesAlquiler(
+                    "Peter",
+                    "Jackson",
+                    "00000001R",
+                    "peter@uclm.es",
+                    "600000003",
+                    idAlquilerCreado,
+                    fechaEsperada,
+                    metodoPagoDetails,
+                    1,
+                    "3,00 €"),
+                "Los datos generales del alquiler creado en Details no coinciden.");
+
+            var materialesEsperadosDetails = new List<string[]>
+            {
+                new string[]
+                {
+                    materialNombre1,
+                    materialTipo1,
+                    "Baloncesto",
+                    "1",
+                    "3,00 €"
+                }
+            };
+
+            Assert.True(
+                detallesAlquiler.ComprobarMaterialesAlquilados(materialesEsperadosDetails),
+                "Los materiales del alquiler creado en Details no coinciden.");
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_Create_UsuarioNoAutenticado()
+        {
+            // Act: intentamos acceder directamente al Create sin iniciar sesion
+            _driver.Navigate().GoToUrl(_URI + "alquileres/material/crear");
+
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+
+            // Assert: redirige al login
+            Assert.True(wait.Until(driver =>
+                new Uri(driver.Url).AbsolutePath.Equals("/Account/Login", StringComparison.OrdinalIgnoreCase)));
+        }
+
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_Create_UsuarioNoCliente()
+        {
+            // Arrange: iniciamos sesión como administrador sin ser customer
+            Perform_login("elena@uclm.es", "Password1234%");
+
+            var wait = new WebDriverWait(_driver, TimeSpan.FromSeconds(30));
+            wait.IgnoreExceptionTypes(typeof(StaleElementReferenceException), typeof(NoSuchElementException));
+            wait.Until(driver => driver.FindElement(By.LinkText("elena@uclm.es")).Displayed);
+
+            // Act: intentamos acceder directamente al Create
+            _driver.Navigate().GoToUrl(_URI + "alquileres/material/crear");
+
+            // Assert: se deniega el acceso
+            Assert.True(wait.Until(driver =>
+                new Uri(driver.Url).AbsolutePath.Equals("/Account/AccessDenied", StringComparison.OrdinalIgnoreCase)));
+
+            Assert.Contains("Access denied",
+                _driver.FindElement(By.TagName("body")).Text);
         }
 
     }
