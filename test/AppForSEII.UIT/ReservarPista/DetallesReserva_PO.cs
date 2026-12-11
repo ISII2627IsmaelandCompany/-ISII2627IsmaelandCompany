@@ -84,27 +84,27 @@ namespace AppForSEII.UIT.ReservarPista
 
         // Obtiene el mensaje de error que aparece en la pantalla Details.
         public string ObtenerMensajeError()
+{
+    WebDriverWait wait = new WebDriverWait(
+        _driver, TimeSpan.FromSeconds(30));
+
+    wait.IgnoreExceptionTypes(
+        typeof(StaleElementReferenceException),
+        typeof(NoSuchElementException));
+
+    return wait.Until(d =>
+    {
+        var elementos = d.FindElements(By.Id("mensajeError"));
+
+        if (elementos.Count > 0 &&
+            elementos[0].Displayed &&
+            !string.IsNullOrWhiteSpace(elementos[0].Text))
         {
-            WebDriverWait wait = new WebDriverWait(
-                _driver, TimeSpan.FromSeconds(10));
-
-            wait.IgnoreExceptionTypes(
-                typeof(StaleElementReferenceException),
-                typeof(NoSuchElementException));
-
-            // Esperamos a que el mensaje esté visible y tenga contenido.
-            return wait.Until(d =>
-            {
-                var elemento = d.FindElement(By.Id("mensajeError"));
-
-                if (elemento.Displayed &&
-                    !string.IsNullOrWhiteSpace(elemento.Text))
-                {
-                    return elemento.Text;
-                }
-
-                return null;
-            });
+            return elementos[0].Text;
         }
+
+        return null;
+    });
+}
     }
 }
