@@ -713,16 +713,21 @@ private void PasosInicialesCreate()
 
 
         // UC1_19 - Flujo básico: comprobamos que podemos guardar
-        // una reserva con una pista seleccionada.
-        [Fact]
+        // una reserva utilizando distintos métodos de pago.
+        [Theory]
+        [InlineData("Bizum")]
+        [InlineData("Efectivo")]
+        [InlineData("Tarjeta")]
+        [InlineData("Transferencia")]
+        [InlineData("Metalico")]
         [Trait("LevelTesting", "Functional Testing")]
-        public void UC1_19_GuardarReservaCreate()
+        public void UC1_19_GuardarReservaCreate(string metodoPago)
         {
             // Arrange y Act: accedemos al Create con una pista de tenis.
             PasosInicialesCreate();
 
-            // Seleccionamos un método de pago válido.
-            crearReserva_PO.SeleccionarMetodoPago("Tarjeta");
+            // Seleccionamos el método de pago indicado.
+            crearReserva_PO.SeleccionarMetodoPago(metodoPago);
 
             // Guardamos la reserva.
             crearReserva_PO.PulsarGuardar();
