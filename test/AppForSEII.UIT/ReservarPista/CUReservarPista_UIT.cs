@@ -860,6 +860,7 @@ private void PasosInicialesCreate()
             //La 21 Y 22 en principio son del create, pero necesitaba crear el details para hacerlas
         // UC1_21 - Guardar observaciones
         [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
         public void UC1_21_GuardarObservaciones()
         {
             // Preparamos la pantalla Create con una pista de tenis.
@@ -894,6 +895,7 @@ private void PasosInicialesCreate()
 
         //UC1_22 – Procesar carrito
         [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
         public void UC1_22_ProcesarCarrito()
         {
             // Preparamos la pantalla Create con una pista de tenis.
@@ -920,8 +922,11 @@ private void PasosInicialesCreate()
 
 
     
-        //UC1_25 – DetallesReserva-> comprobar que un cliente puede consultar una reserva existente y que aparecen correctamente sus datos personales, los datos generales y las pistas reservadas.
+        // UC1_25 – DetallesReserva: comprobar que un cliente puede consultar
+        // una reserva existente y que aparecen correctamente sus datos
+        // personales, los datos generales y las pistas reservadas.
         [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
         public void UC1_25_DetallesReserva()
         {
             // Iniciamos sesión con el cliente Peter.
@@ -953,18 +958,17 @@ private void PasosInicialesCreate()
                         "Pista de baloncesto",
                         "Baloncesto",
                         "2",
-                        "Sin observaciones"
+                        "Reserva para entrenamiento de baloncesto"
                     },
                     new string[]
                     {
                         "Pista de futbol",
                         "Futbol",
                         "1",
-                        "Sin observaciones"
+                        "Reserva para partido de futbol"
                     }
                 });
         }
-
         //UC1_26 – Identificador cero
         [Fact]
         public void UC1_26_Details_IdCero()
@@ -1016,24 +1020,25 @@ private void PasosInicialesCreate()
                 detallesReserva_PO.ObtenerMensajeError());
         }
     
-        //UC1_29 – Details sin autenticación
+    // UC1_29 – Details sin autenticación.
         [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
         public void UC1_29_DetailsNoAutenticado()
         {
-        // Accedemos directamente a Details sin iniciar sesión.
-        _driver.Navigate().GoToUrl(
-            _URI + "reservas/pistas/detalles?id=1");
+            // Accedemos directamente a Details sin iniciar sesión.
+            _driver.Navigate().GoToUrl(
+                _URI + "reservas/pistas/detalles?id=1");
 
-        // Esperamos a que se produzca la redirección al inicio de sesión.
-        var wait = new WebDriverWait(
-            _driver, TimeSpan.FromSeconds(30));
+            // Esperamos a que se redirija al inicio de sesión.
+            var espera = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
 
-        // Comprobamos que se redirige al inicio de sesión.
-        Assert.True(wait.Until(driver =>
-            driver.Url.Contains("/Account/Login")));
+            // Comprobamos que se redirige a la página de login.
+            Assert.True(espera.Until(driver =>
+                driver.Url.Contains("/Account/Login")));
         }
 
-        //UC1_30 – Details sin rol Customer
+        // UC1_30 – Details sin rol Customer.
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void UC1_30_DetailsNoCustomer()
@@ -1041,23 +1046,23 @@ private void PasosInicialesCreate()
             // Iniciamos sesión con el usuario administrador.
             Perform_login("elena@uclm.es", "Password1234%");
 
-            var wait = new WebDriverWait(
+            // Esperamos a que se complete la autenticación.
+            var espera = new WebDriverWait(
                 _driver, TimeSpan.FromSeconds(30));
 
-            wait.IgnoreExceptionTypes(
+            espera.IgnoreExceptionTypes(
                 typeof(StaleElementReferenceException),
                 typeof(NoSuchElementException));
 
-            // Esperamos a que se complete la autenticación.
-            wait.Until(driver =>
+            espera.Until(driver =>
                 driver.FindElement(By.LinkText("elena@uclm.es")).Displayed);
 
             // Accedemos a Details con un usuario que no tiene rol Customer.
             _driver.Navigate().GoToUrl(
                 _URI + "reservas/pistas/detalles?id=1");
 
-            // Comprobamos que se deniega el acceso.
-            Assert.True(wait.Until(driver =>
+            // Esperamos a que se d652824194eniegue el acceso.
+            Assert.True(espera.Until(driver =>
                 new Uri(driver.Url).AbsolutePath.Equals(
                     "/Account/AccessDenied",
                     StringComparison.OrdinalIgnoreCase)));
@@ -1065,7 +1070,7 @@ private void PasosInicialesCreate()
             // Comprobamos que aparece el mensaje de acceso denegado.
             Assert.Contains("Access denied",
                 _driver.FindElement(By.TagName("body")).Text);
-                }
+        }
     
     }
 }
