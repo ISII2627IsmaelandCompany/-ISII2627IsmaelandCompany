@@ -929,21 +929,26 @@ private void PasosInicialesCreate()
         [Trait("LevelTesting", "Functional Testing")]
         public void UC1_25_DetallesReserva()
         {
-            // Iniciamos sesión con el cliente Peter.
-            Precondicion_Login();
+    // Iniciamos sesión con el cliente Peter.
+    Precondicion_Login();
 
-            // Accedemos a los detalles de la reserva existente.
-            _driver.Navigate().GoToUrl(
-                _URI + "reservas/pistas/detalles?id=1");
-            // Esperamos 3 segundos para que se cargue la página.
-            Thread.Sleep(3000);
+    // Esperamos a que se complete el inicio de sesión.
+    var espera = new WebDriverWait(
+        _driver, TimeSpan.FromSeconds(30));
 
-            // Mostramos la URL actual en el resultado de la prueba.
-            _output.WriteLine("URL actual: " + _driver.Url);
+    espera.IgnoreExceptionTypes(
+        typeof(StaleElementReferenceException),
+        typeof(NoSuchElementException));
 
-            // Mostramos el contenido de la página para comprobar qué aparece.
-            _output.WriteLine("Contenido de la página: " +
-                _driver.FindElement(By.TagName("body")).Text);
+    espera.Until(driver =>
+        driver.FindElement(By.LinkText("peter@uclm.es")).Displayed);
+
+    // Accedemos a los detalles de la reserva existente.
+    _driver.Navigate().GoToUrl(
+        _URI + "reservas/pistas/detalles?id=1");
+
+    // Esperamos a que se carguen los detalles.
+    detallesReserva_PO.WaitForBeingVisible(By.Id("nombre"));
 
             // Comprobamos los datos personales y generales de la reserva.
             detallesReserva_PO.ComprobarDetallesReserva(
