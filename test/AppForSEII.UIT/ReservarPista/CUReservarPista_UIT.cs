@@ -929,9 +929,8 @@ private void PasosInicialesCreate()
         [Trait("LevelTesting", "Functional Testing")]
         public void UC1_25_DetallesReserva()
         {
-    // Iniciamos sesión con el cliente Peter.
-    Precondicion_Login();
-
+        // Iniciamos sesión con el cliente Peter.
+        Precondicion_Login();
     // Esperamos a que se complete el inicio de sesión.
     var espera = new WebDriverWait(
         _driver, TimeSpan.FromSeconds(30));
@@ -941,7 +940,8 @@ private void PasosInicialesCreate()
         typeof(NoSuchElementException));
 
     espera.Until(driver =>
-        driver.FindElement(By.LinkText("peter@uclm.es")).Displayed);
+        driver.FindElements(By.LinkText("peter@uclm.es")).Any(elemento =>
+            elemento.Displayed));
 
     // Accedemos a los detalles de la reserva existente.
     _driver.Navigate().GoToUrl(
