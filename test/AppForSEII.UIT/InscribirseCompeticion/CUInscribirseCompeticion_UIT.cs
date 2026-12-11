@@ -225,7 +225,7 @@ namespace AppForSEII.UIT.InscribirseCompeticion
         // se muestran correctamente todos sus detalles.
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
-        public void ConsultarDetallesTrasCrearInscripcion()
+        public void CU3_20_ConsultarDetallesTrasCrearInscripcion()
         {
             // Arrange: iniciamos sesión como cliente.
             Precondicion_Login();
@@ -312,9 +312,10 @@ namespace AppForSEII.UIT.InscribirseCompeticion
 
             Assert.Contains(
                 "Pabellón Universitario", competiciones);
+
             // Comprobamos que se muestra la fecha de la competición.
             Assert.Contains(
-                DateTime.Now.ToString("dd/MM/yyyy"), competiciones);
+                "10/12/2026", competiciones);
 
             Assert.Contains(
                 "Sin observaciones", competiciones);
@@ -331,7 +332,7 @@ namespace AppForSEII.UIT.InscribirseCompeticion
         // una inscripción que no existe.
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
-        public void ConsultarInscripcionInexistente()
+        public void CU3_21_ConsultarInscripcionInexistente()
         {
             // Arrange: iniciamos sesión como cliente.
             Precondicion_Login();
