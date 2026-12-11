@@ -6,9 +6,10 @@ namespace AppForSEII.UIT.ReservarPista
     // Clase que contiene las pruebas funcionales del CU1: Reservar pista.
     public class CUReservarPista_UIT : UC_UIT
     {
-        // Page Object de la pantalla Select y Create del CU1.
+        // Page Object de la pantalla Selec, Detailsy Create del CU1.
         private ListarPistas_PO listarPistas_PO;
         private CrearReserva_PO crearReserva_PO;
+        private DetallesReserva_PO detallesReserva_PO;
 
         // Constructor que inicializa el navegador
         // y los Page Objects de las pantallas Select y Create.
@@ -20,6 +21,9 @@ namespace AppForSEII.UIT.ReservarPista
 
             crearReserva_PO =
                 new CrearReserva_PO(_driver, _output);
+
+            detallesReserva_PO =
+                 new DetallesReserva_PO(_driver, _output);
         }
 
         // Precondición: iniciar sesión como cliente.
@@ -307,7 +311,7 @@ private void PasosInicialesCreate()
                 listarPistas_PO.ComprobarPrecioTotal(precioEsperado));
         }
 
-        // UC1 - Flujo básico: comprobamos que no se puede superar
+        // UC1_31 - Flujo básico: comprobamos que no se puede superar
         // el aforo máximo de la pista.
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
@@ -555,7 +559,9 @@ private void PasosInicialesCreate()
                 _driver.FindElement(By.TagName("body")).Text);
         }
 
-//PRUEBAS CREATE *************
+//**********************************************************************
+//PRUEBAS CREATE *******************************************************
+//**********************************************************************
 
         // UC1_14 - Flujo básico: comprobamos que aparecen
         // los datos personales del cliente en la pantalla Create.
@@ -846,5 +852,220 @@ private void PasosInicialesCreate()
             Assert.Contains("Access denied",
                 _driver.FindElement(By.TagName("body")).Text);
         }
+    
+//***********************************************************
+//PRUEBAS DEL DETAILS    ************************************
+//***********************************************************
+
+            //La 21 Y 22 en principio son del create, pero necesitaba crear el details para hacerlas
+        // UC1_21 - Guardar observaciones
+        [Fact]
+        public void UC1_21_GuardarObservaciones()
+        {
+            // Preparamos la pantalla Create con una pista de tenis.
+            PasosInicialesCreate();
+
+            // Introducimos las observaciones de la pista.
+            crearReserva_PO.RellenarObservaciones(
+                3, "Necesitamos vestuario.");
+
+            // Seleccionamos el método de pago.
+            crearReserva_PO.SeleccionarMetodoPago("Tarjeta");
+
+            // Guardamos la reserva.
+            crearReserva_PO.PulsarGuardar();
+
+            // Comprobamos que se ha navegado a Details con un ID válido.
+            Assert.True(crearReserva_PO.ComprobarReservaCreada());
+
+            // Comprobamos que las observaciones se han guardado correctamente.
+            detallesReserva_PO.ComprobarPistasReservadas(
+                new List<string[]>
+                {
+                    new string[]
+                    {
+                        "Pista de tenis",
+                        "Tenis",
+                        "1",
+                        "Necesitamos vestuario."
+                    }
+                });
+        }
+
+        //UC1_22 – Procesar carrito
+        [Fact]
+        public void UC1_22_ProcesarCarrito()
+        {
+            // Preparamos la pantalla Create con una pista de tenis.
+            PasosInicialesCreate();
+
+            // Seleccionamos el método de pago.
+            crearReserva_PO.SeleccionarMetodoPago("Tarjeta");
+
+            // Guardamos la reserva.
+            crearReserva_PO.PulsarGuardar();
+
+            // Comprobamos que se ha navegado a Details con un ID válido.
+            Assert.True(crearReserva_PO.ComprobarReservaCreada());
+            // Volvemos a la pantalla Select.
+            _driver.Navigate().GoToUrl(
+                _URI + "reservas/pistas");
+
+            // Comprobamos que el carrito está vacío.
+            Assert.True(listarPistas_PO.ComprobarCarritoVacio());
+
+            // Comprobamos que el botón de reservar está deshabilitado.
+            Assert.True(listarPistas_PO.ComprobarReservarDeshabilitado());
+        }
+
+
+    
+        //UC1_25 – DetallesReserva-> comprobar que un cliente puede consultar una reserva existente y que aparecen correctamente sus datos personales, los datos generales y las pistas reservadas.
+        [Fact]
+        public void UC1_25_DetallesReserva()
+        {
+            // Iniciamos sesión con el cliente Peter.
+            Precondicion_Login();
+
+            // Accedemos a los detalles de la reserva existente.
+            _driver.Navigate().GoToUrl(
+                _URI + "reservas/pistas/detalles?id=1");
+
+            // Comprobamos los datos personales y generales de la reserva.
+            detallesReserva_PO.ComprobarDetallesReserva(
+                "Peter",
+                "Jackson",
+                "00000001R",
+                "peter@uclm.es",
+                "600000003",
+                1,
+                "02/11/2026",
+                "Tarjeta",
+                "27,00 €",
+                "3");
+
+            // Comprobamos las pistas que forman parte de la reserva.
+            detallesReserva_PO.ComprobarPistasReservadas(
+                new List<string[]>
+                {
+                    new string[]
+                    {
+                        "Pista de baloncesto",
+                        "Baloncesto",
+                        "2",
+                        "Sin observaciones"
+                    },
+                    new string[]
+                    {
+                        "Pista de futbol",
+                        "Futbol",
+                        "1",
+                        "Sin observaciones"
+                    }
+                });
+        }
+
+        //UC1_26 – Identificador cero
+        [Fact]
+        public void UC1_26_Details_IdCero()
+        {
+            // Iniciamos sesión con Peter.
+            Precondicion_Login();
+
+            // Accedemos a Details con un identificador igual a cero.
+            _driver.Navigate().GoToUrl(
+                _URI + "reservas/pistas/detalles?id=0");
+
+            // Comprobamos el mensaje de error.
+            Assert.Equal(
+                "El identificador de la reserva no es válido",
+                detallesReserva_PO.ObtenerMensajeError());
+        }
+
+        //UC1_27 – Identificador negativo
+        [Fact]
+        public void UC1_27_Details_IdNegativo()
+        {
+            // Iniciamos sesión con Peter.
+            Precondicion_Login();
+
+            // Accedemos a Details con un identificador negativo.
+            _driver.Navigate().GoToUrl(
+                _URI + "reservas/pistas/detalles?id=-1");
+
+            // Comprobamos el mensaje de error.
+            Assert.Equal(
+                "El identificador de la reserva no es válido",
+                detallesReserva_PO.ObtenerMensajeError());
+        }
+
+        //UC1_28 – Identificador inexistente
+        [Fact]
+        public void UC1_28_Details_IdInexistente()
+        {
+            // Iniciamos sesión con Peter.
+            Precondicion_Login();
+
+            // Accedemos a Details con un identificador que no existe.
+            _driver.Navigate().GoToUrl(
+                _URI + "reservas/pistas/detalles?id=99999");
+
+            // Comprobamos el mensaje de error.
+            Assert.Equal(
+                "No existe la reserva o no tienes autorización para consultarla.",
+                detallesReserva_PO.ObtenerMensajeError());
+        }
+    
+        //UC1_29 – Details sin autenticación
+        [Fact]
+        public void UC1_29_DetailsNoAutenticado()
+        {
+        // Accedemos directamente a Details sin iniciar sesión.
+        _driver.Navigate().GoToUrl(
+            _URI + "reservas/pistas/detalles?id=1");
+
+        // Esperamos a que se produzca la redirección al inicio de sesión.
+        var wait = new WebDriverWait(
+            _driver, TimeSpan.FromSeconds(30));
+
+        // Comprobamos que se redirige al inicio de sesión.
+        Assert.True(wait.Until(driver =>
+            driver.Url.Contains("/Account/Login")));
+        }
+
+        //UC1_30 – Details sin rol Customer
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC1_30_DetailsNoCustomer()
+        {
+            // Iniciamos sesión con el usuario administrador.
+            Perform_login("elena@uclm.es", "Password1234%");
+
+            var wait = new WebDriverWait(
+                _driver, TimeSpan.FromSeconds(30));
+
+            wait.IgnoreExceptionTypes(
+                typeof(StaleElementReferenceException),
+                typeof(NoSuchElementException));
+
+            // Esperamos a que se complete la autenticación.
+            wait.Until(driver =>
+                driver.FindElement(By.LinkText("elena@uclm.es")).Displayed);
+
+            // Accedemos a Details con un usuario que no tiene rol Customer.
+            _driver.Navigate().GoToUrl(
+                _URI + "reservas/pistas/detalles?id=1");
+
+            // Comprobamos que se deniega el acceso.
+            Assert.True(wait.Until(driver =>
+                new Uri(driver.Url).AbsolutePath.Equals(
+                    "/Account/AccessDenied",
+                    StringComparison.OrdinalIgnoreCase)));
+
+            // Comprobamos que aparece el mensaje de acceso denegado.
+            Assert.Contains("Access denied",
+                _driver.FindElement(By.TagName("body")).Text);
+                }
+    
     }
 }
