@@ -719,7 +719,7 @@ private void PasosInicialesCreate()
 
 
         // UC1_19 - Flujo básico: comprobamos que podemos guardar
-        // una reserva utilizando distintos métodos de pago.
+        // una reserva utilizando distintos métodos de pago. ANTES DE HACER CADA UNO HAY QUE EJECUTAR EL .SQL DE RESTAURAR O LIMPIAR
         [Theory]
         [InlineData("Bizum")]
         [InlineData("Efectivo")]
@@ -745,7 +745,7 @@ private void PasosInicialesCreate()
         }
 
         // UC1_20 - Flujo básico: comprobamos que podemos guardar
-        // una reserva con varias pistas seleccionadas.
+        // una reserva con varias pistas seleccionadas. HAY QUE EJECUTAR EL .SQL DE RESTAURAR O LIMPIAR
         [Fact]
         [Trait("LevelTesting", "Functional Testing")]
         public void UC1_20_GuardarVariasPistas()
