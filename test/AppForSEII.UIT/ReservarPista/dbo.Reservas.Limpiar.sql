@@ -16,3 +16,5 @@ WHERE CAST(FechaReserva AS DATE) = CAST(GETDATE() AS DATE);
 --Lo tengo que ejecutar antes de :
 -- UC1_19 – GuardarReservaCreate
 --UC1_20 – GuardarVariasPistas 
+--UC1_21
+--UC1_22
