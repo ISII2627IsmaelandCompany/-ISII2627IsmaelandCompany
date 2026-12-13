@@ -1339,7 +1339,7 @@ private void PasosInicialesCreate()
         Assert.True(crearReserva_PO.ComprobarPistasSeleccionadas(new List<string[]>
         {
             new string[]{
-                "pista de futbol", 
+                "Pista de futbol", 
                 "Futbol",
                 "1",
                 "15,00 €"
