@@ -1217,8 +1217,8 @@ private void PasosInicialesCreate()
 
 
              //las añadimos al carrito
-              listarPistas_PO.AgregarPista("Pista de tenis");
               listarPistas_PO.AgregarPista("Pista de futbol");
+              listarPistas_PO.AgregarPista("Pista de tenis");
 
               Assert.True(listarPistas_PO.ComprobarCarrito(pistasEsperadas));
                 Assert.True(listarPistas_PO.ComprobarPrecioTotal("25,00 €"));
