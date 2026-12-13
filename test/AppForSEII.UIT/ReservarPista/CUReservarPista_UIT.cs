@@ -1207,7 +1207,7 @@ private void PasosInicialesCreate()
                     // Definimos los datos esperados de la pista seleccionada.
             var pistasEsperadas = new List<string[]>
             {
-                new string[]{ "Pista de futbol"},
+                new string[]{"Pista de futbol"},
                 new string[]{"Pista de tenis"}
             };
 
