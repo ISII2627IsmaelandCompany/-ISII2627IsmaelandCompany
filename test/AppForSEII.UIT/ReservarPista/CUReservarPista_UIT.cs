@@ -1086,5 +1086,331 @@ private void PasosInicialesCreate()
                 _driver.FindElement(By.TagName("body")).Text);
         }
     
+
+ // UC - ejercicio 1 de examen GEMINNI
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void uc_ejercicio1()
+        {
+            // Arrange: definimos el intervalo de fechas de búsqueda.
+            var from = DateTime.Today.AddDays(1);
+            var to = DateTime.Today.AddDays(2); 
+
+            // Accedemos al Select y buscamos las pistas disponibles.
+            PasosIniciales();
+            listarPistas_PO.FiltrarPistas("Futbol", from, to);
+
+            // Añadimos las dos pistas al carrito.
+            listarPistas_PO.AgregarPista("Pista de futbol");
+
+            // Comprobamos que el carrito contiene las dos pistas.
+            var pistasEsperadas = new List<string[]>
+            {
+                new string[] { "Pista de futbol" },
+            };
+
+            Assert.True(
+                listarPistas_PO.ComprobarCarrito(pistasEsperadas));
+                Assert.True(listarPistas_PO.ComprobarPrecioTotal("15,00 €"));
+
+           
+
+            //filtro por fecha
+            listarPistas_PO.FiltrarPistas("", from, to);
+            //agrego la pista de tenis
+            listarPistas_PO.AgregarPista("Pista de tenis"); 
+
+
+
+                        // Comprobamos que el carrito contiene las dos pistas.
+            var pistasEsperadas2 = new List<string[]>
+            {
+                 new string[] { "Pista de futbol" },
+                new string[] {"Pista de tenis"}
+            };
+            Assert.True(listarPistas_PO.ComprobarCarrito(pistasEsperadas2));
+            Assert.True(listarPistas_PO.ComprobarPrecioTotal("25,00 €"));
+
+            //elimino la primera
+            listarPistas_PO.EliminarPista("Pista de futbol");
+               var pistasEsperadas3 = new List<string[]>
+            {
+                new string[] {"Pista de tenis"}
+            };
+                        Assert.True(listarPistas_PO.ComprobarCarrito(pistasEsperadas3));
+                        Assert.True(listarPistas_PO.ComprobarPrecioTotal("10,00 €"));
+
+                // Esperamos a que el botón Reservar esté disponible.
+            listarPistas_PO.WaitForBeingClickable(
+                By.Id("reservarPistas"));
+
+            // Pulsamos el botón para acceder al Create.
+            _driver.FindElement(By.Id("reservarPistas")).Click();
+        // Esperamos a que se carguen los datos del cliente
+            // en la pantalla Create.
+            crearReserva_PO.WaitForBeingVisible(
+                By.Id("nombre"));
+                
+                Assert.True(crearReserva_PO.ComprobarPistasSeleccionadas(new List<string[]>
+                    {
+                    new string[]{"Pista de tenis", "Tenis", "1", "10,00 €"}
+                    }));
+
+                //rellenar datos de la pestaña de la creacion de la reserva
+                crearReserva_PO.RellenarObservaciones(3, "Reserva examen");
+                crearReserva_PO.SeleccionarMetodoPago("Tarjeta");
+                crearReserva_PO.PulsarGuardar();
+
+            //comprobar que va al details
+            Assert.True(crearReserva_PO.ComprobarReservaCreada());
+           detallesReserva_PO.ComprobarPistasReservadas(new List<string[]>{
+            new string[]{
+            "Pista de tenis",
+            "Tenis",
+            "1",
+            "Reserva examen"
+        }});
+
+        }
+
+        //UC- Ejercicio 2 examen GEMINI
+        
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_ejercicio2()
+        {
+                        // Arrange: definimos el intervalo de fechas de búsqueda.
+            var from = DateTime.Today.AddDays(1);
+            var to = DateTime.Today.AddDays(2);
+            // Accedemos a la página de reservar pistas como Customer.
+            PasosIniciales();
+
+            //filtramos por deporte
+            listarPistas_PO.FiltrarPistas("Baloncesto", from, to);
+
+
+            // Comprobamos que se muestra el mensaje de que no hay pistas disponibles.
+            Assert.Equal(
+                "No hay pistas disponibles con esos criterios.",
+                listarPistas_PO.ObtenerMensajeError());
+
+            // Comprobamos que no se muestra la tabla de pistas.
+            Assert.True(listarPistas_PO.ComprobarTablaPistasAusente());
+
+            // Comprobamos que el botón Reservar está deshabilitado.
+            Assert.True(listarPistas_PO.ComprobarReservarDeshabilitado());
+
+
+           //filtramos por fechas sin filtro de deporte
+            listarPistas_PO.FiltrarPistas("", from, to);
+ 
+                    // Definimos los datos esperados de la pista seleccionada.
+            var pistasEsperadas = new List<string[]>
+            {
+                new string[]{ "Pista de futbol"},
+                new string[]{"Pista de tenis"}
+            };
+
+            // Assert: comprobamos que la pista aparece correctamente en la tabla.
+            Assert.True(
+                listarPistas_PO.ComprobarListaPistas(pistasEsperadas));
+
+
+             //las añadimos al carrito
+              listarPistas_PO.AgregarPista("Pista de tenis");
+              listarPistas_PO.AgregarPista("Pista de futbol");
+
+              Assert.True(listarPistas_PO.ComprobarCarrito(pistasEsperadas));
+                Assert.True(listarPistas_PO.ComprobarPrecioTotal("25,00 €"));
+                //Eliminar futbol del carrito
+              listarPistas_PO.EliminarPista("Pista de futbol");
+            Assert.True(listarPistas_PO.ComprobarPrecioTotal("10,00 €"));
+
+            listarPistas_PO.CambiarCantidad("Pista de tenis", 3);
+            Assert.True(listarPistas_PO.ComprobarPrecioTotal("10,00 €"));
+
+            
+            // pulsamos al Create.
+            listarPistas_PO.WaitForBeingClickable(By.Id("reservarPistas"));
+            _driver.FindElement(By.Id("reservarPistas")).Click();
+
+            // Esperamos a que aparezcan los datos del cliente.
+            crearReserva_PO.WaitForBeingVisible(By.Id("nombre"));
+
+        var pistasEsperadas2 = new List<string[]>
+        {
+           new string[]{ "Pista de tenis", "Tenis", "3", "10,00 €"}
+        };
+            //comprobbar pistas selecionadass
+            Assert.True(crearReserva_PO.ComprobarPistasSeleccionadas(pistasEsperadas2));
+
+        crearReserva_PO.RellenarObservaciones(3, "Pista examen");
+        crearReserva_PO.SeleccionarMetodoPago("Tarjeta");
+        Assert.True(crearReserva_PO.ComprobarMetodoPago("Tarjeta"));
+        crearReserva_PO.PulsarGuardar();
+
+        Assert.True(crearReserva_PO.ComprobarReservaCreada());
+
+        detallesReserva_PO.ComprobarPistasReservadas(new List<string[]>
+            {
+                new string[]
+                {
+                    "Pista de tenis",
+                    "Tenis",
+                    "3",
+                    "Pista examen",
+                }
+            }
+        );
+        }
+
+    //UC- ejercicio 3 GEMINNI    
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_ejercicio3()
+        {
+        // Definimos el intervalo de fechas de búsqueda.
+        var from = DateTime.Today.AddDays(1);
+        var to = DateTime.Today.AddDays(2);
+
+        PasosIniciales();
+
+            // Buscamos las pistas de tenis disponibles.
+        listarPistas_PO.FiltrarPistas("Tenis", from, to);
+
+        var pistasEsperadas = new List<string[]>{new string[]{"Pista de tenis"}};
+
+        // Añadimos la pista de tenis al carrito.
+        listarPistas_PO.AgregarPista("Pista de tenis");
+
+        Assert.True(listarPistas_PO.ComprobarCarrito(pistasEsperadas));
+
+        // Esperamos a que el botón Reservar esté disponible.
+        listarPistas_PO.WaitForBeingClickable(
+            By.Id("reservarPistas"));
+
+            // Pulsamos el botón para acceder al Create.
+        _driver.FindElement(By.Id("reservarPistas")).Click();
+
+        // Esperamos a que se carguen los datos del cliente
+        // en la pantalla Create.
+        crearReserva_PO.WaitForBeingVisible(
+            By.Id("nombre"));
+
+            Assert.True(crearReserva_PO.ComprobarPistasSeleccionadas(new List<string[]>{
+            new string[]{"Pista de tenis", "Tenis", "1", "10,00 €"}
+             }));
+
+        crearReserva_PO.RellenarObservaciones(3, "Necesitamos vestuario.");
+        crearReserva_PO.SeleccionarMetodoPago("Tarjeta");
+
+        Assert.True(crearReserva_PO.ComprobarObservaciones(3,"Necesitamos vestuario." ));
+        Assert.True(crearReserva_PO.ComprobarMetodoPago("Tarjeta"));
+
+        crearReserva_PO.PulsarModificarPistas();
+
+        listarPistas_PO.FiltrarPistas("", from, to);
+        listarPistas_PO.AgregarPista("Pista de futbol");
+        var pistasEsperadas2 = new List<string[]>{
+        new string[]{"Pista de futbol"},
+        new string[]{"Pista de tenis"}
+        };
+        Assert.True(listarPistas_PO.ComprobarCarrito(pistasEsperadas2));
+        Assert.True(listarPistas_PO.ComprobarPrecioTotal("25,00 €"));
+
+        var pistasEsperadas3 = new List<string[]>{new string[]{"Pista de futbol"}};
+
+        listarPistas_PO.EliminarPista("Pista de tenis");
+        Assert.True(listarPistas_PO.ComprobarCarrito(pistasEsperadas3));
+
+        
+        // Esperamos a que el botón Reservar esté disponible.
+        listarPistas_PO.WaitForBeingClickable(
+            By.Id("reservarPistas"));
+
+            // Pulsamos el botón para acceder al Create.
+        _driver.FindElement(By.Id("reservarPistas")).Click();
+
+        // Esperamos a que se carguen los datos del cliente
+        // en la pantalla Create.
+        crearReserva_PO.WaitForBeingVisible(
+            By.Id("nombre"));
+        crearReserva_PO.RellenarObservaciones(2, "Necesitamos vestuario.");
+        Assert.True(crearReserva_PO.ComprobarPistasSeleccionadas(pistasEsperadas3));    
+        Assert.True(crearReserva_PO.ComprobarMetodoPago("Tarjeta"));    
+        Assert.True(crearReserva_PO.ComprobarPrecioTotal("15,00 €"));
+
+
+        crearReserva_PO.PulsarGuardar();
+        Assert.True(crearReserva_PO.ComprobarReservaCreada());
+
+       detallesReserva_PO.ComprobarPistasReservadas(new List<string[]> {
+        new string[]{
+        "Pista de futbol",
+        "Futbol",
+        "1",
+        "Necesitamos vestuario."
+        }});
+
+        }  
+
+        //-CU ejercicio 4 GEMINI
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC_ejercicio4()
+        {
+        // Accedemos a la pantalla Select como Customer.
+        PasosIniciales();
+
+        // Definimos el intervalo de fechas de búsqueda.
+        var from = DateTime.Today.AddDays(1);
+        var to = DateTime.Today.AddDays(2);
+
+        // Buscamos las pistas de tenis disponibles.
+        listarPistas_PO.FiltrarPistas("", from, to);
+
+        // Añadimos la pista de tenis al carrito.
+        listarPistas_PO.AgregarPista("Pista de tenis");
+        listarPistas_PO.AgregarPista("Pista de futbol");
+
+        Assert.True(listarPistas_PO.ComprobarPrecioTotal("25,00 €"));
+
+        listarPistas_PO.VaciarCarrito();
+        Assert.True(listarPistas_PO.ComprobarCarritoVacio());
+
+        listarPistas_PO.FiltrarPistas("Futbol", from, to);
+        listarPistas_PO.AgregarPista("Pista de futbol");
+        listarPistas_PO.CambiarCantidad("Pista de futbol",10);
+
+        
+    // Esperamos a que el botón Reservar esté disponible.
+    listarPistas_PO.WaitForBeingClickable(
+        By.Id("reservarPistas"));
+
+    // Pulsamos el botón para acceder al Create.
+    _driver.FindElement(By.Id("reservarPistas")).Click();
+
+    // Esperamos a que se carguen los datos del cliente
+    // en la pantalla Create.
+    crearReserva_PO.WaitForBeingVisible(
+        By.Id("nombre"));
+
+    crearReserva_PO.SeleccionarMetodoPago("Bizum");
+    crearReserva_PO.PulsarGuardar();
+
+   //comprobamos que se navega a Details con un identificador de reserva válido.
+     Assert.True(crearReserva_PO.ComprobarReservaCreada());   
+    detallesReserva_PO.ComprobarPistasReservadas(new List<string[]>
+    {
+        new string[]
+        {
+            "Pista de futbol",
+            "Futbol",
+            "10",
+            ""
+        }
+    });
+
+        }
     }
 }
