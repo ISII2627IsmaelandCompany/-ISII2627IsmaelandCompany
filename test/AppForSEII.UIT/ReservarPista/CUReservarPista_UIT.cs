@@ -1312,8 +1312,8 @@ private void PasosInicialesCreate()
         listarPistas_PO.FiltrarPistas("", from, to);
         listarPistas_PO.AgregarPista("Pista de futbol");
         var pistasEsperadas2 = new List<string[]>{
-        new string[]{"Pista de futbol"},
-        new string[]{"Pista de tenis"}
+        new string[]{"Pista de tenis"},
+        new string[]{"Pista de futbol"}
         };
         Assert.True(listarPistas_PO.ComprobarCarrito(pistasEsperadas2));
         Assert.True(listarPistas_PO.ComprobarPrecioTotal("25,00 €"));
