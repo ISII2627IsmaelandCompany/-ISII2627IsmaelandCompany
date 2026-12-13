@@ -1336,7 +1336,15 @@ private void PasosInicialesCreate()
         crearReserva_PO.WaitForBeingVisible(
             By.Id("nombre"));
         crearReserva_PO.RellenarObservaciones(2, "Necesitamos vestuario.");
-        Assert.True(crearReserva_PO.ComprobarPistasSeleccionadas(pistasEsperadas3));    
+        Assert.True(crearReserva_PO.ComprobarPistasSeleccionadas(new List<string[]>
+        {
+            new string[]{
+                "pista de futbol", 
+                "Futbol",
+                "1",
+                "15,00 €"
+            }
+        }));    
         Assert.True(crearReserva_PO.ComprobarMetodoPago("Tarjeta"));    
         Assert.True(crearReserva_PO.ComprobarPrecioTotal("15,00 €"));
 
