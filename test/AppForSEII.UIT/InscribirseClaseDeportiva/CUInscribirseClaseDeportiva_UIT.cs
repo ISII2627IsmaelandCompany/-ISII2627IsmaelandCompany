@@ -508,6 +508,49 @@ namespace AppForSEII.UIT.InscribirseClaseDeportiva
                 By.Id("nombre"));
         }
 
+        [Fact]
+        [Trait("LevelTesting", "Functional Testing")]
+        public void UC4_Examen()
+        {
+            string nombre = "Peter";
+            string apellidos = "Jackson";
+            string dni = "00000001R";
+            string email = "peter@uclm.es";
+            string telefono = "600000003";
+            PasosIniciales();
+            listarClases_PO.FiltrarClases("Baloncesto", "");
+            listarClases_PO.AgregarClase("Entrenamiento de baloncesto");
+            var clasesEsperadas = new List<string[]>
+    {
+        new string[] { "Entrenamiento de baloncesto" }
+    };
+            Assert.True(listarClases_PO.ComprobarCarrito(clasesEsperadas));
+            listarClases_PO.FiltrarClases("", "", new DateTime(2026, 10, 06));
+            listarClases_PO.AgregarClase("Entrenamiento de futbol");
+            var clasesEsperadas2 = new List<string[]>
+    {
+        new string[] { "Entrenamiento de baloncesto" },
+         new string[] { "Entrenamiento de futbol" }
+    }; Assert.True(listarClases_PO.ComprobarCarrito(clasesEsperadas2));
+
+            listarClases_PO.EliminarClase("Entrenamiento de baloncesto");
+            listarClases_PO.PulsarInscribirse();
+            crearInscripcion_PO.RellenarDatosPago("Bizum", "1234");
+
+            Assert.True(
+                            crearInscripcion_PO.ComprobarDatosCliente(
+                                nombre, apellidos, dni, email, telefono),
+                            "Los datos personales del cliente no son correctos.");
+            Assert.True(crearInscripcion_PO.ComprobarDatosPago("Bizum", "1234"));
+            var clasesEsperadasencreate = new List<string[]>
+    {
+        new string[] { "Entrenamiento de futbol" }
+    };
+            Assert.True(crearInscripcion_PO.ComprobarClasesSeleccionadas(clasesEsperadasencreate));
+            crearInscripcion_PO.PulsarGuardar();
+            Assert.True(crearInscripcion_PO.ComprobarInscripcionCreada());
+        }
+
         //flujo básico: comprobamos que se muestran correctamente
         // los datos personales del cliente autenticado
         [Fact]
