@@ -24,7 +24,7 @@ public class CrearInscripcion_test : AppForSEII4SqliteUT
         var competicion = new Competicion(
             DateTime.Now,
             "Albacete",
-            "Torneo de Voley",
+            "Torneo de Voley Local",
             100,
             15m
         );
@@ -32,15 +32,23 @@ public class CrearInscripcion_test : AppForSEII4SqliteUT
         var competicionSinPlazas = new Competicion(
             DateTime.Now,
             "Albacete",
-            "Torneo de Voley",
+            "Torneo de Voley Regional",
             0,
             20m
+        );
+        var competicionErronea = new Competicion(
+            DateTime.Now,
+            "Albacete",
+            "Torneo de Voley",
+            100,
+            15m
         );
 
         // Guardamos el usuario y las competiciones en la base de datos.
         _context.Users.Add(usuario);
         _context.Competiciones.Add(competicion);
         _context.Competiciones.Add(competicionSinPlazas);
+        _context.Competiciones.Add(competicionErronea);
         _context.SaveChanges();
     }
 
@@ -135,16 +143,26 @@ public class CrearInscripcion_test : AppForSEII4SqliteUT
         );
         DatosPersonalesIncorrectos.Nombre = "Pedro";
 
+        var CompeticionErronea = CrearDTO(
+            "jose.garcia@uclm.es",
+            new List<InscripcionItemDTO>
+            {
+                new InscripcionItemDTO { IdCompeticion = 3, ProblemasFisicos = "Ninguno" },
+            }
+        );
+
         var TodasLasInscripciones = new List<object[]>
 {
     new object[] { SinCompeticiones, "Debe seleccionar al menos una competición." },
     new object[] { CompeticionDuplicada, "No se puede seleccionar una misma competición varias veces." },
     new object[] { CompeticionInexistente, "Una o varias competiciones no existen." },
-    new object[] { CompeticionSinPlazas, "No quedan plazas disponibles para la competición Torneo de Voley." },
+    new object[] { CompeticionSinPlazas, "No quedan plazas disponibles para la competición Torneo de Voley Regional." },
     new object[] { CompeticionesNull, "Debe seleccionar al menos una competición." },
     new object[] { MetodoPagoInvalido, "Debe seleccionar un método de pago válido." },
     new object[] { DatosPagoVacios, "Debe introducir los datos necesarios para realizar el pago." },
-    new object[] { DatosPersonalesIncorrectos, "Los datos personales no coinciden con el perfil del cliente." }
+    new object[] { DatosPersonalesIncorrectos, "Los datos personales no coinciden con el perfil del cliente." },
+    new object[] { CompeticionErronea, "Error: los tipos de competiciones indicados no se celebrarán temporalmente" }
+
 };
 
         return TodasLasInscripciones;
@@ -243,7 +261,7 @@ public class CrearInscripcion_test : AppForSEII4SqliteUT
         {
             new InscripcionItemDTO(
                 1,
-                "Torneo de Voley",
+                "Torneo de Voley Local",
                 "Albacete",
                 _context.Competiciones.First(c => c.Id == 1).Fecha,
                 15m,

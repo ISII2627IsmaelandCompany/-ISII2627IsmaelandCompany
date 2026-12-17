@@ -203,6 +203,15 @@ namespace AppForSEII.API.Controllers
             // Comprobar que todas las competiciones tienen plazas disponibles
             foreach (var competicion in competiciones)
             {
+            if (!competicion.Nombre.EndsWith("Regional") && !competicion.Nombre.EndsWith("Local"))
+                {
+                    ModelState.AddModelError(
+                        "CompeticionesSeleccionadas",
+                        "Error: los tipos de competiciones indicados no se celebrarán temporalmente");
+                    return BadRequest(new ValidationProblemDetails(ModelState));
+
+                }
+
                 var plazasOcupadas = await _context.Set<CompeticionInscripcion>()
                     .CountAsync(ci => ci.CompeticionId == competicion.Id);
 
