@@ -42,7 +42,14 @@ namespace AppForSEII.UT.MaterialAlquiladoController_test
                 TipoMaterial = raquetas
             };
 
-            _context.AddRange(baloncesto, tenis, balones, raquetas, balon, raqueta);
+            // material 4: con más de 150 caracteres
+            var supermaterial = new Material(6, 4, "holapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholapholaps", 5m)
+            {
+                TipoDeporte = baloncesto,
+                TipoMaterial = balones
+            };
+
+            _context.AddRange(baloncesto, tenis, balones, raquetas, balon, raqueta, supermaterial);
             _context.SaveChanges();
         }
 
@@ -142,6 +149,15 @@ namespace AppForSEII.UT.MaterialAlquiladoController_test
                         new MaterialAlquiladoItemForCreateDTO(2, 3)
                     }),
                     "Error, No hay suficientes unidades de Raqueta de tenis"
+                },
+
+                // Examen: 
+                new object[] {
+                    CrearDTO(materiales: new List<MaterialAlquiladoItemForCreateDTO>()
+                    {
+                        new MaterialAlquiladoItemForCreateDTO(4, 1)
+                    }),
+                    "Error, la longitud del nombre del material seleccionado no está soportado en el sistema."
                 }
             };
 
