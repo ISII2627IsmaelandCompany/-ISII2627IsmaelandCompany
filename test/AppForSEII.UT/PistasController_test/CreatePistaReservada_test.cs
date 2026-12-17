@@ -41,14 +41,19 @@ namespace AppForSEII.UT.PistaReservadaController_test//donde estan las pruebas
 
         // Creo una pista de tenis: Precio: 20 euros, Número de personas: 4,  Stock: 10.
         Pista pistaTenis = new Pista("Pista de tenis", 20, 4, 10);
+                Pista pistaTenisCubierta = new Pista("Pista de tenis mesa", 20, 4, 10);
+Pista pistaTenisMesa = new Pista("Pista de tenis cubierta", 20, 4, 10);
 
 
         
         pistaTenis.TipoDeporte = tenis;// Relacionar la pista con el tipo de deporte Tenis
-
-        
+        pistaTenisMesa.TipoDeporte = tenis;
+        pistaTenisCubierta.TipoDeporte = tenis;
+        pistaTenisMesa.IdPista = 10;
+        pistaTenisCubierta.IdPista = 11;
         _context.Add(pistaTenis);// Añadir la pista a la base de datos.
-
+        _context.Add(pistaTenisMesa);
+        _context.Add(pistaTenisCubierta);
         // Guardar todos los datos de prueba en la base de datos.
         _context.SaveChanges();
 
@@ -207,6 +212,48 @@ public static IEnumerable<object[]> TestCasesFor_CreatePistaReservada()// metodo
     );
     // Añado el caso: del pago invalido, y el mensaje de error esperado
     allTests.Add(new object[]{pagoInvalido,"Error, El metodo de pago seleccionado no es valido"});
+
+//EXAMEN
+//8. 
+    // Creo una reserva
+    var pistaMesa = new PistaReservadaForCreateDTO(
+        "peter@uclm.es",             // usuario qu eexiste
+        MetodoPago.Tarjeta,             // metodo de pago 
+        new List<PistaReservadaItemDTO>()
+        {
+            new PistaReservadaItemDTO(
+                10,                  // id de la pista
+                "Pista de tenis mesa",   // nombre
+                "Tenis",            // deporte
+                null,               // sin observaciones
+                20,                 // precio
+                1                   // cantidad
+            )
+        }
+    );
+    // Añado el caso: del pago invalido, y el mensaje de error esperado
+    allTests.Add(new object[]{pistaMesa,"Error, los tipos de pista especificados estan temporalmente no disponibles"});
+
+//9. 
+    // Creo una reserva 
+    var pistaCubierta = new PistaReservadaForCreateDTO(
+        "peter@uclm.es",             // usuario qu eexiste
+        MetodoPago.Tarjeta,             // metodo de 
+        new List<PistaReservadaItemDTO>()
+        {
+            new PistaReservadaItemDTO(
+                11,                  // id de la pista
+                "Pista de tenis cubierta",   // nombre
+                "Tenis",            // deporte
+                null,               // sin observaciones
+                20,                 // precio
+                1                   // cantidad
+            )
+        }
+    );
+    // Añado el caso: del pago invalido, y el mensaje de error esperado
+    allTests.Add(new object[]{pistaCubierta,"Error, los tipos de pista especificados estan temporalmente no disponibles"});
+
 
 
   // DEVOLVER TODOS LOS CASOS QUE VA A UTILIZAR LA PRUEBA////

@@ -135,6 +135,10 @@ _logger.LogError($"No se ha encontrado la reserva con id {idReserva}");
         {
             ModelState.AddModelError("PistasReservadas",$"Error,no existe la pista con id {item.IdPista} ");            
         }
+        else if (pista.NombrePista.EndsWith("mesa") || pista.NombrePista.EndsWith("cubierta")) //modificacion del examen
+        {
+            ModelState.AddModelError("PistasReservadas","Error, los tipos de pista especificados estan temporalmente no disponibles");            
+        }
         else if (_context.PistaReservada.Any(pr => pr.IdPista == item.IdPista && pr.Reserva.FechaReserva.Date == DateTime.Today))
         {
         ModelState.AddModelError("PistasReservadas",
