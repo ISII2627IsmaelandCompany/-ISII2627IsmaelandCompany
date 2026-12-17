@@ -119,6 +119,8 @@ namespace AppForSEII.API.Controllers
                 var material = materiales.FirstOrDefault(m => m.IdMaterial == item.MaterialId);
                 if (material == null)
                     ModelState.AddModelError("Materiales", $"Error, No existe el material con id {item.MaterialId}");
+                else if (material.Nombre.Length >= 150)
+                    ModelState.AddModelError("Materiales", $"Error, la longitud del nombre del material seleccionado no está soportado en el sistema.");
                 else if (item.Cantidad < 1)
                     ModelState.AddModelError("Materiales", $"Error, La cantidad de {material.Nombre} debe ser al menos 1");
                 else if (item.Cantidad > material.Cantidad)
